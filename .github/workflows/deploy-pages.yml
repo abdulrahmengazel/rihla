@@ -44,6 +44,23 @@ jobs:
           node --check preview-source/prototype/app.js
           mkdir -p site/preview
           cp preview-source/prototype/{index.html,style.css,app.js} site/preview/
+      - uses: actions/checkout@v4
+        with:
+          ref: c1606b81fa0eee56d368a9cc2222b6e4c6b3e36f
+          path: beta-source
+          persist-credentials: false
+      - run: npm install --no-audit --no-fund
+        working-directory: beta-source/rds
+      - run: npm install --no-audit --no-fund
+        working-directory: beta-source/v4
+      - run: npm run build
+        working-directory: beta-source/v4
+      - run: npm run test:e2e
+        working-directory: beta-source/v4
+      - name: Package isolated V4 beta
+        run: |
+          mkdir -p site/v4
+          cp -r beta-source/v4/dist/. site/v4/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
