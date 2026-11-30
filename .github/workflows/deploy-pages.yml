@@ -34,6 +34,16 @@ jobs:
           cp index.html manifest.json sw.js icon192.png icon512.svg site/
           cp -r v3/dist/. site/v3/
           touch site/.nojekyll
+      - uses: actions/checkout@v4
+        with:
+          ref: b219342df9a52e9430adfa83071f759e548dc3a7
+          path: preview-source
+          persist-credentials: false
+      - name: Validate and package isolated preview
+        run: |
+          node --check preview-source/prototype/app.js
+          mkdir -p site/preview
+          cp preview-source/prototype/{index.html,style.css,app.js} site/preview/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
