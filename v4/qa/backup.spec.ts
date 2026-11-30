@@ -63,7 +63,7 @@ test('restore rolls back when a storage write fails once',async({page})=>{
  await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
  page.once('dialog',d=>d.accept());
  await page.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
- await expect(page.getByRole('status')).toHaveText('ملف غير صالح');
+ await expect(page.getByRole('status')).toHaveText('تعذر حفظ النسخة المستوردة');
  expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-preview'))).toBe(raw);
  expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-method'))).toBe('3');
  expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-reading-position'))).toBeNull();
