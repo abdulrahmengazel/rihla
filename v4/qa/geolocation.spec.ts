@@ -41,3 +41,25 @@ test('saved GPS timings survive reload and failed network',async({page,context})
  await expect(page.getByRole('checkbox',{name:'تسجيل صلاة الفجر'})).toBeVisible();
  await expect(page.getByRole('checkbox',{name:'تسجيل صلاة الفجر'})).not.toBeChecked();
 });
+
+test('manual location supersedes pending GPS callback',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator.geolocation,'getCurrentPosition',{value:(success:PositionCallback)=>{Object.assign(window,{finishGPS:()=>success({coords:{latitude:38.72,longitude:35.49}} as GeolocationPosition)})}});
+ });
+ const requests:string[]=[];
+ await page.route('https://api.aladhan.com/v1/**',r=>{requests.push(r.request().url());return r.fulfill({json:{code:200,data:{timings:{Fajr:'06:00',Dhuhr:'12:00',Asr:'15:00',Maghrib:'18:00',Isha:'19:30'},meta:{timezone:'Europe/Istanbul'}}}})});
+ await page.goto('/');
+ await page.getByRole('navigation').getByRole('button',{name:'العبادات',exact:true}).click();
+ await page.getByRole('button',{name:'استخدام موقعي الحالي'}).click();
+ await page.getByRole('checkbox',{name:'إدخال الموقع يدوياً'}).check();
+ await page.getByLabel('المدينة',{exact:true}).fill('Malatya');
+ await page.getByLabel('الدولة',{exact:true}).fill('Turkey');
+ await page.getByRole('button',{name:'عرض المواقيت'}).click();
+ await expect(page.getByText('الموقع الحالي: Malatya، Turkey',{exact:true})).toBeVisible();
+ await expect(page.getByText('02:00 – 06:00',{exact:true})).toBeVisible();
+ await page.evaluate(()=> (window as unknown as {finishGPS:()=>void}).finishGPS());
+ await expect(page.getByText('الموقع الحالي: Malatya، Turkey',{exact:true})).toBeVisible();
+ expect(requests.every(url=>url.includes('timingsByCity'))).toBeTruthy();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('rihla-v4-last-location')??'null'));
+ expect(saved.city).toBe('Malatya');
+});
