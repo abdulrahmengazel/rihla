@@ -44,12 +44,8 @@ jobs:
           PY
             git rm -r --ignore-unmatch v3 rds prototype
             git rm --ignore-unmatch index.html sw.js manifest.json icon192.png icon512.svg
-            git rm --ignore-unmatch .github/workflows/v3-validation.yml .github/workflows/v4-validation.yml .github/workflows/rds-validation.yml
             python - <<'PY'
           from pathlib import Path
-          p=Path('.github/workflows/deploy-pages.yml')
-          s=p.read_text().replace('      - run: npm install --no-audit --no-fund\n        working-directory: rds\n','').replace('working-directory: v4','working-directory: app').replace('v4/','app/').replace('v4-test-report','rihla-test-report')
-          p.write_text(s)
           Path('README.md').write_text('# رحلة مع الله — Rihla\n\nSingle maintained application: app/ on main.\n\nProduction: https://abdulrahmengazel.github.io/rihla/\n\nRun npm install, npm run build and npm run test:e2e inside app/. Historical storage identifiers remain compatible. Deployment requires successful build and tests.\n')
           PY
           fi
@@ -73,7 +69,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          printf '\nnode_modules/\ndist/\nplaywright-report/\ntest-results/\n' >> .gitignore
+          git add -A -- app README.md .gitignore
+          if ! git diff --cached --name-only | grep -q '^.github/workflows/'; then true; else exit 1; fi
           if ! git diff --cached --quiet; then
             git commit -m "Adopt standalone Rihla application"
             git push origin HEAD:main
