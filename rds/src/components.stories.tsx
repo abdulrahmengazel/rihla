@@ -1,4 +1,4 @@
-import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react-vite';import {Button,Card,Stack,TextField,Progress,DhikrCounter} from './index';
+import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react';import {Button,Card,Stack,TextField,Progress,DhikrCounter} from './index';
 const meta={title:'RDS/Foundation',component:Button} satisfies Meta<typeof Button>;export default meta;type Story=StoryObj<typeof meta>;
 export const Actions:Story={render:()=> <Stack><Button>متابعة</Button><Button variant="tonal">التفاصيل</Button><Button variant="outlined">إلغاء</Button><Button variant="text">عرض المزيد</Button><Button disabled>غير متاح</Button></Stack>};
 export const Surfaces:Story={render:()=> <Stack><Card variant="hero"><h2>الصلاة القادمة</h2><p>العصر — مثال تصميمي</p></Card><Card><h3>ورد القرآن</h3><Progress label="الورد" value={60}/></Card><Card variant="outlined">بطاقة بحدود</Card></Stack>};
