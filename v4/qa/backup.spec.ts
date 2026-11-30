@@ -35,3 +35,36 @@ test('reject invalid reading position without replacing stored state',async({pag
  await expect(page.getByRole('status')).toHaveText('ملف غير صالح');
  expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-preview'))).toBe(raw);
 });
+
+test('failed state write preserves previously saved data',async({page})=>{
+ await page.goto('/');
+ const raw=JSON.stringify({...state,theme:'light'});
+ await page.evaluate(raw=>localStorage.setItem('rihla-v4-preview',raw),raw);
+ await page.reload();
+ await page.evaluate(()=>{
+  const original=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){if(k==='rihla-v4-preview')throw new DOMException('Test quota','QuotaExceededError');return original.call(this,k,v)};
+ });
+ await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
+ await page.getByRole('checkbox',{name:'الوضع الداكن'}).click();
+ await expect(page.getByRole('alert')).toHaveText('تعذر حفظ بيانات رحلة');
+ await expect(page.getByRole('checkbox',{name:'الوضع الداكن'})).not.toBeChecked();
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-preview'))).toBe(raw);
+});
+test('restore rolls back when a storage write fails once',async({page})=>{
+ await page.goto('/');
+ const raw=JSON.stringify({...state,theme:'light'});
+ await page.evaluate(raw=>{localStorage.setItem('rihla-v4-preview',raw);localStorage.setItem('rihla-v4-method','3')},raw);
+ await page.reload();
+ await page.evaluate(()=>{
+  const original=Storage.prototype.setItem;let failed=false;
+  Storage.prototype.setItem=function(k,v){if(k==='rihla-v4-preview'&&!failed){failed=true;throw new DOMException('Test quota','QuotaExceededError')}return original.call(this,k,v)};
+ });
+ await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
+ page.once('dialog',d=>d.accept());
+ await page.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await expect(page.getByRole('status')).toHaveText('ملف غير صالح');
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-preview'))).toBe(raw);
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-method'))).toBe('3');
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-reading-position'))).toBeNull();
+});
