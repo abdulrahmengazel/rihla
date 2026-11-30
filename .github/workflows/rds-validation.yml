@@ -3,6 +3,9 @@ on:
   push:
     branches: [v4-redesign]
     paths: ['rds/**', '.github/workflows/rds-validation.yml']
+  pull_request:
+    branches: [main]
+    paths: ['rds/**', '.github/workflows/rds-validation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,3 +26,12 @@ jobs:
         with:
           name: rds-storybook
           path: rds/storybook-static
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rds-qa-report
+          path: |
+            rds/playwright-report
+            rds/test-results
