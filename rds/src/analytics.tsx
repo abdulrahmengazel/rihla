@@ -1,5 +1,7 @@
 import {useId,type ReactNode} from 'react';
-import {Card,Stack,ResponsiveGrid,Typography,Icon,type IconName} from './index';
+import {Card,Stack} from './primitives';
+import {ResponsiveGrid} from './layouts';
+import {Typography,Icon,type IconName} from './typography';
 import './analytics.css';
 export type DataPoint={label:string;value:number|null};
 export type ActivityDay={date:string;day:number;value:number|null};
