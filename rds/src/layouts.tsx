@@ -1,0 +1,10 @@
+import {useId,type ReactNode} from 'react';
+import './layouts.css';
+export type Destination={id:string;label:string;icon:ReactNode};
+type NavigationProps={items:readonly Destination[];active:string;onNavigate:(id:string)=>void;label?:string};
+export function AdaptiveNavigation({items,active,onNavigate,label='التنقل الرئيسي'}:NavigationProps){return <nav className="rds-nav" aria-label={label}>{items.map(item=><button key={item.id} type="button" aria-current={active===item.id?'page':undefined} onClick={()=>onNavigate(item.id)}><span className="rds-nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span></button>)}</nav>}
+export function AppBar({title,leading,actions}:{title:string;leading?:ReactNode;actions?:ReactNode}){return <header className="rds-appbar">{leading}<h1>{title}</h1>{actions}</header>}
+export function PageLayout({children,title,id}:{children:ReactNode;title?:string;id?:string}){return <main id={id} tabIndex={-1} className="rds-page">{title&&<h2 className="rds-page-title">{title}</h2>}{children}</main>}
+export function ResponsiveGrid({children,density='comfortable'}:{children:ReactNode;density?:'comfortable'|'compact'}){return <div className="rds-grid" data-density={density}>{children}</div>}
+export function ListDetailLayout({list,detail,showDetail=false}:{list:ReactNode;detail:ReactNode;showDetail?:boolean}){return <div className="rds-detail" data-detail={showDetail}><div className="rds-detail-list">{list}</div><div className="rds-detail-pane">{detail}</div></div>}
+export function AppShell({title,actions,leading,children,...navigation}:NavigationProps&{title:string;actions?:ReactNode;leading?:ReactNode;children:ReactNode}){const id=useId();return <div className="rds-shell"><a className="rds-skip" href={'#'+id}>انتقل إلى المحتوى</a><AppBar title={title} leading={leading} actions={actions}/><PageLayout id={id}>{children}</PageLayout><AdaptiveNavigation {...navigation}/></div>}
