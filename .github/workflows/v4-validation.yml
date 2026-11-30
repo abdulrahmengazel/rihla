@@ -27,3 +27,14 @@ jobs:
         with:
           name: v4-preview
           path: v4/dist
+      - run: npx playwright install --with-deps chromium
+        working-directory: v4
+      - run: npm run test:e2e
+        working-directory: v4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v4-test-report
+          path: |
+            v4/playwright-report
+            v4/test-results
