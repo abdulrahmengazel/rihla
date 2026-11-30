@@ -46,7 +46,7 @@ jobs:
           cp preview-source/prototype/{index.html,style.css,app.js} site/preview/
       - uses: actions/checkout@v4
         with:
-          ref: 7b738b076f77415983eb5e34bfd7147e522c77c3
+          ref: 8d590697d65abcd85900f16e24c0deb70ba24041
           path: beta-source
           persist-credentials: false
       - run: npm install --no-audit --no-fund
@@ -101,4 +101,5 @@ jobs:
           grep -Fq 'v4-prayer-list' /tmp/v41.js
           grep -Fq 'متابعة الختمة' /tmp/v41.js
           grep -Fq 'أقسام العبادات' /tmp/v41.js
-          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v4/version.txt" | grep -Fx '7b738b076f77415983eb5e34bfd7147e522c77c3'
+          grep -Fq 'استخدام موقعي الحالي' /tmp/v41.js
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v4/version.txt" | grep -Fx '8d590697d65abcd85900f16e24c0deb70ba24041'
