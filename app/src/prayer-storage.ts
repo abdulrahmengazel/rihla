@@ -1,6 +1,7 @@
 import {storageKeys,readStored,writeStored} from './storage';
 export type PrayerLocation={city:string;country:string;method:string}|{latitude:number;longitude:number;method:string};
-export const validMethod=(v:unknown):v is string=>typeof v==='string'&&['13','3','4'].includes(v);
+export const prayerMethods=[{id:'13',label:'رئاسة الشؤون الدينية التركية'},{id:'3',label:'رابطة العالم الإسلامي'},{id:'4',label:'أم القرى'},{id:'5',label:'الهيئة المصرية العامة للمساحة'},{id:'2',label:'الجمعية الإسلامية لأمريكا الشمالية (ISNA)'},{id:'1',label:'جامعة العلوم الإسلامية، كراتشي'},{id:'8',label:'دبي'},{id:'9',label:'الكويت'},{id:'10',label:'قطر'}] as const;
+export const validMethod=(v:unknown):v is string=>typeof v==='string'&&prayerMethods.some(m=>m.id===v);
 export const validPlace=(v:unknown):v is string=>typeof v==='string'&&v.length<=200;
 export function validPrayerLocation(v:unknown):v is PrayerLocation{
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==3)return false;
