@@ -1,4 +1,6 @@
 import {test,expect} from '@playwright/test';
+// Network mocks must bypass service-worker interception. Offline behavior is tested separately.
+test.use({serviceWorkers:'block'});
 test('phone coordinates load prayer timings without city input',async({page,context})=>{
  await context.grantPermissions(['geolocation']);
  await context.setGeolocation({latitude:38.72,longitude:35.49});
