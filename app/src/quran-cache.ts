@@ -1,7 +1,8 @@
-import {surahs,readSurah} from './core/api';
+import {surahs,readSurah,evictSurah} from './core/api';
 const cacheName='rihla-quran-data-v1';
 const url=(key:string)=>new URL('./quran-data/'+key,location.href).href;
 export async function cachedQuran<T>(key:string,load:()=>Promise<T>,valid:(data:unknown)=>boolean):Promise<T>{
+ if(!navigator.onLine){try{const response=await (await caches.open(cacheName)).match(url(key));if(response){const data=await response.json();if(valid(data))return data as T}}catch{}}
  try{
   const data=await load();if(!valid(data))throw Error('Invalid Quran data');
   try{const cache=await caches.open(cacheName);await cache.put(url(key),new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}))}catch{}
@@ -26,6 +27,7 @@ export async function downloadedSurahs():Promise<number[]>{
 }
 export async function removeDownloadedSurah(n:number){
  if(!Number.isInteger(n)||n<1||n>114)throw Error('Invalid surah');
+ evictSurah(n);
  await (await caches.open(cacheName)).delete(url('surah-'+n));
  const api=await caches.open('rihla-v4-api-v1');
  for(const request of await api.keys()){const u=new URL(request.url);if(u.origin==='https://api.alquran.cloud'&&u.pathname.startsWith('/v1/surah/'+n+'/editions/'))await api.delete(request)}
