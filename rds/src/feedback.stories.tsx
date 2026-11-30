@@ -1,4 +1,4 @@
-import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react-vite';import {Button,Stack,Dialog,BottomSheet,Snackbar,Skeleton,EmptyState,ErrorState,OfflineState,LoadingState} from './index';
+import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react';import {Button,Stack,Dialog,BottomSheet,Snackbar,Skeleton,EmptyState,ErrorState,OfflineState,LoadingState} from './index';
 const meta={title:'RDS/Feedback'} satisfies Meta;export default meta;type Story=StoryObj;
 function ModalDemo(){const [open,setOpen]=useState<'dialog'|'sheet'|null>(null);const close=()=>setOpen(null);return <Stack><Button onClick={()=>setOpen('dialog')}>حذف برنامج</Button><Button variant="tonal" onClick={()=>setOpen('sheet')}>عرض التفسير</Button><Dialog open={open==='dialog'} title="حذف البرنامج؟" onClose={close} actions={<Button onClick={close}>تأكيد</Button>}><p>مثال توضيحي لا يحذف بيانات حقيقية.</p></Dialog><BottomSheet open={open==='sheet'} title="التفسير" onClose={close}><p>مساحة عرض التفسير مع المصدر.</p></BottomSheet></Stack>}
 export const Modals:Story={render:()=> <ModalDemo/>};
