@@ -1,0 +1,2 @@
+import {useEffect,useState} from 'react';
+export function useRemote<T>(load:()=>Promise<T>,deps:unknown[]){const [data,D]=useState<T>(),[status,S]=useState<'loading'|'ready'|'error'>('loading'),[retry,R]=useState(0);useEffect(()=>{let active=true;D(undefined);S('loading');load().then(x=>{if(active){D(x);S('ready')}}).catch(()=>{if(active)S('error')});return()=>{active=false}},[...deps,retry]);return {data,status,retry:()=>R(x=>x+1)}}
