@@ -22,3 +22,5 @@
 .today-summary .rds-grid{gap:12px}.today-summary .rds-card{padding:16px;min-width:0}.today-summary .rds-button{padding-inline:10px;width:100%}.today-summary .rds-stack{gap:10px}
 @media(max-width:359px){.today-summary .rds-grid>*{grid-column:span 4}}
 @media(min-width:360px) and (max-width:599px){.today-summary .rds-card{padding:12px}.today-summary .rds-button{font-size:13px;min-height:48px}.today-summary .rds-domain-heading{flex-wrap:wrap}}
+
+.quran-surah-nav{display:flex;gap:8px}.quran-surah-nav>*{flex:1;min-width:0}.quran-reading-options summary{cursor:pointer;min-height:48px;display:list-item;padding-block:12px;font-weight:600}.quran-reading-options[open] summary{margin-bottom:12px}.v4-reader .rds-quran-text{line-height:2.15;text-align:start;overflow-wrap:break-word}.v4-reader .rds-template-reader{gap:12px}.v4-reader .rds-template-reader-footer{padding:8px;box-shadow:0 2px 12px #0002}.v4-reader .rds-template-reader-footer .rds-card{padding:12px}.v4-reader .rds-template-reader-footer .rds-stack{gap:8px}
