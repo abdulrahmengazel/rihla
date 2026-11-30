@@ -3,7 +3,7 @@ test('waiting worker update requires consent and preserves local data',async({pa
  await page.goto('/');
  await page.evaluate(()=>navigator.serviceWorker.ready);
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await page.getByRole('checkbox',{name:'تم التسجيل'}).first().check();
+ await page.getByRole('navigation').getByRole('button',{name:'العبادات',exact:true}).click();await page.locator('.v4-prayer-list input').first().check();
  const before=await page.evaluate(()=>localStorage.getItem('rihla-v4-preview'));
  expect(before).not.toBeNull();
  // A controlled waiting-worker simulation exercises the production UI protocol.
