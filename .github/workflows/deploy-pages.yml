@@ -1,0 +1,49 @@
+name: Deploy Rihla Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+        working-directory: v3
+      - run: npm test
+        working-directory: v3
+      - run: npm run build
+        working-directory: v3
+      - run: npx playwright install --with-deps chromium
+        working-directory: v3
+      - run: npm run test:e2e
+        working-directory: v3
+      - run: node v3/scripts/check-api.mjs
+      - run: |
+          mkdir -p site/v3
+          cp index.html manifest.json sw.js icon192.png icon512.svg site/
+          cp -r v3/dist/. site/v3/
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
