@@ -13,7 +13,7 @@ export async function cachedQuran<T>(key:string,load:()=>Promise<T>,valid:(data:
 }
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const validIndex=(v:unknown)=>Array.isArray(v)&&v.length>0&&v.every(s=>object(s)&&Number.isInteger(s.number)&&typeof s.name==='string'&&Number.isInteger(s.numberOfAyahs));
-const validEditions=(v:unknown)=>Array.isArray(v)&&v.length===3&&v.every(e=>object(e)&&Array.isArray(e.ayahs)&&e.ayahs.length>0&&e.ayahs.every(a=>object(a)&&Number.isInteger(a.number)&&typeof a.text==='string'));
+const validEditions=(v:unknown)=>Array.isArray(v)&&v.length===3&&v.every(e=>object(e)&&Array.isArray(e.ayahs)&&e.ayahs.length>0&&e.ayahs.every(a=>object(a)&&Number.isInteger(a.number)&&Number(a.number)>=1&&Number(a.number)<=6236&&typeof a.text==='string'))&&v.every(e=>e.ayahs.length===v[0].ayahs.length&&e.ayahs.every((a:{number:number},i:number)=>a.number===v[0].ayahs[i].number))&&v[0].ayahs.every((a:{number:number;text:string},i:number)=>a.text.trim().length>0&&(i===0||a.number===v[0].ayahs[i-1].number+1));
 export const cachedSurahs=()=>cachedQuran('index',surahs,validIndex);
 export const cachedReadSurah=(n:number)=>cachedQuran('surah-'+n,()=>readSurah(n),validEditions);
 
