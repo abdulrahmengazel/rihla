@@ -11,3 +11,5 @@ export function DhikrCounter({value,target,onChange,label}:{value:number;target:
 export * from './layouts';
 
 export * from './feedback';
+
+export * from './typography';
