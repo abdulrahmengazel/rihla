@@ -6,3 +6,5 @@ export async function json(url:string){const cached=memory.get(url);if(cached&&c
 export const surahs=()=>json("https://api.alquran.cloud/v1/surah");
 export const readSurah=(n:number)=>json("https://api.alquran.cloud/v1/surah/"+n+"/editions/quran-uthmani,ar.muyassar,ar.alafasy");
 export async function times(date:string,city:string,country:string,method:string){const [y,m,d]=date.split("-");return json("https://api.aladhan.com/v1/timingsByCity/"+d+"-"+m+"-"+y+"?"+new URLSearchParams({city,country,method}))}
+
+export function evictSurah(n:number){for(const key of memory.keys())if(key.startsWith('https://api.alquran.cloud/v1/surah/'+n+'/editions/'))memory.delete(key)}
