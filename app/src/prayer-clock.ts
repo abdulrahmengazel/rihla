@@ -16,3 +16,11 @@ export function nextPrayer(now:Date,date:string,timezone:string,today:Record<str
  const next=upcoming??{key:'Fajr',index:0,time:tomorrow!.Fajr.slice(0,5),at:wallTime(nextDate,tomorrow!.Fajr,timezone)};
  const remaining=Math.max(0,Math.ceil((next.at-now.getTime())/1000));return {...next,countdown:[Math.floor(remaining/3600),Math.floor(remaining%3600/60),remaining%60].map(n=>String(n).padStart(2,'0')).join(':')};
 }
+
+export function nightThird(date:string,timezone:string,maghrib:string,fajr:string){
+ const tomorrow=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+ const start=wallTime(date,maghrib,timezone),end=wallTime(tomorrow,fajr,timezone);
+ if(end<=start)throw Error('Invalid night interval');
+ const p=localParts(new Date(start+Math.floor((end-start)*2/3)),timezone);
+ return {start:p.hour+':'+p.minute,end:fajr.slice(0,5)};
+}
