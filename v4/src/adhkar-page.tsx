@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {AdhkarLibraryTemplate,DhikrCard,Stack,Typography,Card,Progress,Button,Icon} from '../../rds/src/index';
 import {adhkar} from './adhkar';
-const categories=[{id:'morning',title:'أذكار الصباح',indices:[6,9,10,0]},{id:'evening',title:'أذكار المساء',indices:[6,9,10,0]},{id:'daily',title:'الأذكار اليومية',indices:[1,7,8]},...['الفجر','الظهر','العصر','المغرب','العشاء'].map((name,i)=>({id:'prayer'+i,title:'أذكار بعد '+name,indices:[2,3,4,5]}))];
+const categories=[{id:'morning',title:'أذكار الصباح',indices:[11,12,13,14,6,9,10,0]},{id:'evening',title:'أذكار المساء',indices:[11,12,13,15,6,9,10,16,0]},{id:'daily',title:'الأذكار اليومية',indices:[1,7,8]},...['الفجر','الظهر','العصر','المغرب','العشاء'].map((name,i)=>({id:'prayer'+i,title:'أذكار بعد '+name,indices:[2,3,4,5]}))];
 export function AdhkarPage({date}:{date:string}){
 const [selected,S]=useState<string|null>(null),[error,E]=useState(''),[step,T]=useState(0);
 const key='rihla-v4-dhikr-'+date;
