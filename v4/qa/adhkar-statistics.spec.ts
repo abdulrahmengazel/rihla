@@ -1,0 +1,35 @@
+import {test,expect} from '@playwright/test';
+import {categories,countKey,readDhikrCounts,summarizeDhikr,summarizeDhikrCategories} from '../src/adhkar-progress';
+import {adhkar} from '../src/adhkar';
+import {shift} from '../../v3/src/model';
+test('daily weekly and rolling monthly totals remain independent',()=>{
+ const date='2026-11-30',previous=shift(date,-1);
+ const morning=categories.find(c=>c.id==='morning')!;
+ const counts=Object.fromEntries(morning.indices.map(i=>[countKey(morning.id,i),adhkar[i].target+10]));
+ const map=new Map<string,string>([
+ ['rihla-v4-dhikr-'+date,JSON.stringify({...counts,'1':150,'prayer0-2':33,'prayer1-2':2})],
+ ['rihla-v4-dhikr-'+previous,JSON.stringify({'1':50,'evening-11':3})],
+ ['rihla-v4-dhikr-'+shift(date,-30),JSON.stringify({'1':999})]
+ ]);
+ const storage={getItem:(k:string)=>map.get(k)??null} as Storage;
+ expect(summarizeDhikr(storage,[date])).toEqual({completed:10,total:40,istighfar:150});
+ const week=Array.from({length:7},(_,i)=>shift(date,-i));
+ const month=Array.from({length:30},(_,i)=>shift(date,-i));
+ expect(summarizeDhikr(storage,week)).toEqual({completed:11,total:280,istighfar:200});
+ expect(summarizeDhikr(storage,month)).toEqual({completed:11,total:1200,istighfar:200});
+ const breakdown=summarizeDhikrCategories(storage,month);
+ expect(breakdown.find(c=>c.id==='morning')).toMatchObject({completed:8,total:240,completedDays:1});
+ expect(breakdown.find(c=>c.id==='prayer0')?.completed).toBe(1);
+ expect(breakdown.find(c=>c.id==='prayer1')?.completed).toBe(0);
+ expect(breakdown.reduce((n,c)=>n+c.completed,0)).toBe(11);
+});
+test('invalid counters are ignored and current storage takes precedence',()=>{
+ const date='2026-11-30';
+ const map=new Map([['rihla-v3-dhikr-'+date,'{"1":50}'],['rihla-v4-dhikr-'+date,'{"1":0,"7":-2,"8":"5"}']]);
+ const storage={getItem:(k:string)=>map.get(k)??null} as Storage;
+ expect(readDhikrCounts(storage,date)).toEqual({'1':0});
+ map.delete('rihla-v4-dhikr-'+date);
+ expect(readDhikrCounts(storage,date)).toEqual({'1':50});
+ map.set('rihla-v4-dhikr-'+date,'invalid');
+ expect(readDhikrCounts(storage,date)).toEqual({});
+});
