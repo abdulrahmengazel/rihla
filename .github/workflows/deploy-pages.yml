@@ -64,6 +64,9 @@ jobs:
           mkdir -p site/v4
           cp -r beta-source/v4/dist/. site/v4/
           git -C beta-source rev-parse HEAD > site/v4/version.txt
+          cp -r site/v4 site/v41
+          rm -f site/v41/sw.js site/v41/manifest.webmanifest
+          sed -i 's/رحلة مع الله V4/رحلة مع الله V4.1/g' site/v41/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -91,4 +94,10 @@ jobs:
               grep -q 'رحلة مع الله V4' /tmp/rihla-smoke
             fi
           done
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v41/" -o /tmp/v41.html
+          asset=$(grep -oE 'src="[^"]+\.js"' /tmp/v41.html | head -1 | cut -d '"' -f2)
+          test -n "$asset"
+          curl --fail --silent --show-error "$base/v41/${asset#./}" -o /tmp/v41.js
+          grep -Fq 'v4-prayer-list' /tmp/v41.js
+          grep -Fq 'متابعة الختمة' /tmp/v41.js
           curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v4/version.txt" | grep -Fx 'c635e283a3de806cbb572cb85f15f6a63db83b7b'
