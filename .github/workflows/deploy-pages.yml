@@ -19,20 +19,18 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
-        working-directory: v3
-      - run: npm test
-        working-directory: v3
+        working-directory: rds
+      - run: npm install --no-audit --no-fund
+        working-directory: v4
       - run: npm run build
-        working-directory: v3
+        working-directory: v4
       - run: npx playwright install --with-deps chromium
-        working-directory: v3
+        working-directory: v4
       - run: npm run test:e2e
-        working-directory: v3
-      - run: node v3/scripts/check-api.mjs
+        working-directory: v4
       - run: |
-          mkdir -p site/v3
-          cp index.html manifest.json sw.js icon192.png icon512.svg site/
-          cp -r v3/dist/. site/v3/
+          mkdir -p site
+          cp -r v4/dist/. site/
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
