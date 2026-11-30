@@ -3,3 +3,5 @@ export function periodSummary(s:State,dates:readonly string[]){const recorded=da
 export function weekDates(end:string){return Array.from({length:7},(_,i)=>shift(end,i-6))}
 export function monthSummary(s:State,month:string){const [y,m]=month.split("-").map(Number);const count=new Date(y,m,0).getDate();return periodSummary(s,Array.from({length:count},(_,i)=>dateKey(new Date(y,m-1,i+1))))}
 export function previousMonth(month:string){const [y,m]=month.split("-").map(Number);return dateKey(new Date(y,m-2,1)).slice(0,7)}
+
+export function comparisonMetrics(current:ReturnType<typeof periodSummary>,previous:ReturnType<typeof periodSummary>){return [{title:'متوسط الأهداف',current:current.average,previous:previous.average,unit:'%'},{title:'الأيام المسجلة',current:current.recorded,previous:previous.recorded},{title:'الصلوات المسجلة',current:current.prayers,previous:previous.prayers},{title:'أعمال الخير',current:current.charity,previous:previous.charity}]}
