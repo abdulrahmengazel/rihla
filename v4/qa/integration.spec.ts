@@ -7,3 +7,33 @@ test('custom habit and program',async({page})=>{await page.goto('/');await nav(p
 test('offline reload and local changes',async({page,context})=>{await page.goto('/');await page.evaluate(()=>navigator.serviceWorker.ready);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await expect(nav(page,'اليوم')).toBeVisible();await nav(page,'العبادات').click();await page.locator('.v4-prayer-list input').first().check();await page.reload();await nav(page,'العبادات').click();await expect(page.locator('.v4-prayer-list input').first()).toBeChecked()});
 test('backup download',async({page})=>{await page.goto('/');await nav(page,'المزيد').click();const pending=page.waitForEvent('download');await page.getByRole('button',{name:'تصدير البيانات'}).click();expect((await pending).suggestedFilename()).toBe('rihla-v4-backup.json')});
 for(const width of [360,768,1280])test('navigation at '+width,async({page})=>{await page.setViewportSize({width,height:900});const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');for(const name of ['اليوم','القرآن','العبادات','رحلتي','المزيد']){await nav(page,name).click();await expect(nav(page,name)).toHaveAttribute('aria-current','page');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name).toBe(true)}expect(errors).toEqual([])});
+
+test('program editing and deletion preserve daily habit records',async({page})=>{
+ await page.goto('/');
+ await page.getByLabel('التاريخ',{exact:true}).fill('2026-11-30');
+ await nav(page,'العبادات').click();
+ await page.getByRole('checkbox',{name:'تسجيل صلاة الفجر'}).check();
+ await nav(page,'رحلتي').click();
+ await page.getByLabel('اسم البرنامج').fill('برنامج اختبار التعديل');
+ await page.getByRole('checkbox',{name:'الفجر',exact:true}).check();
+ await page.getByRole('button',{name:'حفظ البرنامج'}).click();
+ const card=page.locator('.rds-card').filter({has:page.getByText('برنامج اختبار التعديل',{exact:true})});
+ await card.getByText('عرض عادات البرنامج',{exact:false}).click();
+ await expect(card.getByText('الفجر',{exact:true})).toBeVisible();
+ await card.getByRole('button',{name:'تعديل',exact:true}).click();
+ await expect(page.getByLabel('اسم البرنامج')).toHaveValue('برنامج اختبار التعديل');
+ await page.getByLabel('اسم البرنامج').fill('برنامج معدل');
+ await page.getByRole('checkbox',{name:'الظهر',exact:true}).check();
+ await page.getByRole('button',{name:'حفظ البرنامج'}).click();
+ await page.reload();
+ await nav(page,'رحلتي').click();
+ const edited=page.locator('.rds-card').filter({has:page.getByText('برنامج معدل',{exact:true})});
+ await edited.getByText('عرض عادات البرنامج',{exact:false}).click();
+ await expect(edited.getByText('الظهر',{exact:true})).toBeVisible();
+ page.once('dialog',d=>d.accept());
+ await edited.getByRole('button',{name:'حذف',exact:true}).click();
+ await expect(page.getByText('برنامج معدل',{exact:true})).toHaveCount(0);
+ await page.getByLabel('التاريخ',{exact:true}).fill('2026-11-30');
+ await nav(page,'العبادات').click();
+ await expect(page.getByRole('checkbox',{name:'تسجيل صلاة الفجر'})).toBeChecked();
+});
