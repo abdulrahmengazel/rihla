@@ -27,6 +27,7 @@ jobs:
             mkdir -p app/src/core app/src/design
             cp v3/src/model.ts v3/src/api.ts v3/src/statistics.ts app/src/core/
             cp -r rds/src/. app/src/design/
+            find app/src/design -type f -name '*.stories.*' -delete
             python - <<'PY'
           from pathlib import Path
           import re, os
