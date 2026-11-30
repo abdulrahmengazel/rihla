@@ -1,4 +1,4 @@
-# رحلة مع الله — Rihla
+ رحلة — Rihla
 
 Single maintained application: app/ on main.
 
