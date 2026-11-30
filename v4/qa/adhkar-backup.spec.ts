@@ -13,3 +13,21 @@ test('session counters survive backup restoration',()=>{
  restore(storage,backup);
  expect(storage.getItem(key)).toBe(value);
 });
+
+import {reconcileDhikr} from '../src/state';
+import {adhkar} from '../src/adhkar';
+import {update} from '../../v3/src/model';
+test('existing dhikr counters reconcile without duplicate credit',()=>{
+ const date='2026-11-30',other='2026-11-29';
+ const initial=update(update(parse(null),date,d=>({...d,values:{...d.values,w6:1,w0:1}})),other,d=>({...d,values:{...d.values,ist:42}}));
+ const counts:Record<string,number>={'1':75};
+ for(const n of [11,12,13,14,6,9,10,0])counts['morning-'+n]=adhkar[n].target;
+ const map=new Map([['rihla-v4-dhikr-'+date,JSON.stringify(counts)]]);
+ const storage={get length(){return map.size},key:(i:number)=>[...map.keys()][i]??null,getItem:(k:string)=>map.get(k)??null} as Storage;
+ const result=reconcileDhikr(storage,initial);
+ expect(result.days[date].values).toMatchObject({w5:1,w6:1,w0:1,ist:75});
+ expect(result.days[other].values.ist).toBe(42);
+ expect(reconcileDhikr(storage,result)).toBe(result);
+ counts['morning-11']=0;map.set('rihla-v4-dhikr-'+date,JSON.stringify(counts));
+ expect(reconcileDhikr(storage,result).days[date].values.w5).toBe(0);
+});
