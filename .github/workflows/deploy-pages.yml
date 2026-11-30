@@ -64,6 +64,8 @@ jobs:
           mkdir -p site/v4
           cp -r beta-source/v4/dist/. site/v4/
           git -C beta-source rev-parse HEAD > site/v4/version.txt
+          cp -r site/v4 site/v42
+          rm -f site/v42/sw.js site/v42/manifest.webmanifest
           cp -r site/v4 site/v41
           rm -f site/v41/sw.js site/v41/manifest.webmanifest
           sed -i 's/رحلة مع الله V4/رحلة مع الله V4.1/g' site/v41/index.html
@@ -104,4 +106,5 @@ jobs:
           grep -Fq 'استخدام موقعي الحالي' /tmp/v41.js
           grep -Fq 'إدخال الموقع يدوياً' /tmp/v41.js
           grep -Fq 'الوتر وقيام الليل' /tmp/v41.js
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v42/version.txt" | grep -Fx '052fc690d16629ff02153e690993e398d2cdac59'
           curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v4/version.txt" | grep -Fx '052fc690d16629ff02153e690993e398d2cdac59'
