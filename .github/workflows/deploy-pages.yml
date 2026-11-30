@@ -76,3 +76,17 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Verify published versions
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -eu
+          base="${SITE_URL%/}"
+          for path in / /v3/ /preview/ /v4/ /v4/manifest.webmanifest /v4/sw.js; do
+            echo "Checking $base$path"
+            curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 10 --max-time 30 "$base$path" -o /tmp/rihla-smoke
+            test -s /tmp/rihla-smoke
+            if [ "$path" = "/v4/" ]; then
+              grep -q 'رحلة مع الله V4' /tmp/rihla-smoke
+            fi
+          done
