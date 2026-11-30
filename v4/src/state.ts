@@ -1,6 +1,6 @@
 import {useState,useRef} from 'react';import {parse,key,update,empty,dateKey,type State,type Day} from '../../v3/src/model';
-import {habitProgress} from './adhkar-progress';
-export function reconcileDhikr(storage:Storage,state:State):State{let next=state;for(let i=0;i<storage.length;i++){const k=storage.key(i);const match=k?.match(/^rihla-v4-dhikr-(\d{4}-\d{2}-\d{2})$/);if(!match||!k)continue;try{const counts=JSON.parse(storage.getItem(k)??'null');if(!counts||typeof counts!=='object'||Array.isArray(counts))continue;const date=match[1],values=habitProgress(counts);if(Object.entries(values).some(([id,n])=>next.days[date]?.values[id]!==n))next=update(next,date,d=>({...d,values:{...d.values,...values}}))}catch{}}return next}
+import {habitProgress,readDhikrCounts} from './adhkar-progress';
+export function reconcileDhikr(storage:Storage,state:State):State{let next=state;for(let i=0;i<storage.length;i++){const k=storage.key(i);const match=k?.match(/^rihla-v4-dhikr-(\d{4}-\d{2}-\d{2})$/);if(!match||!k)continue;try{const date=match[1],values=habitProgress(readDhikrCounts(storage,date));if(Object.entries(values).some(([id,n])=>next.days[date]?.values[id]!==n))next=update(next,date,d=>({...d,values:{...d.values,...values}}))}catch{}}return next}
 const previewKey='rihla-v4-preview';
 export function loadPreview(storage:Storage):State{return parse(storage.getItem(previewKey)??storage.getItem(key))}
 export function migrateLegacy(storage:Storage):State{const current=storage.getItem(previewKey);if(current!==null)return parse(current);const legacy=storage.getItem(key);const state=parse(legacy);if(legacy!==null){try{storage.setItem(previewKey,legacy)}catch{/* Keep legacy readable if storage is full. */}}return state}
