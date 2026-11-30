@@ -1,3 +1,4 @@
+import './reader.css';
 import {registerOffline} from './pwa';
 import {createRoot} from 'react-dom/client';import {useState} from 'react';import {ThemeProvider,AppShell,Icon,Card,Stack,Button,Typography,ResponsiveGrid,TemplateSection,ProgressRing,JournalTemplate,AnalyticsTemplate,StatCard,WeeklyBarChart,SettingsTemplate,FeedTemplate,ProgramCard,Progress} from '../../rds/src/index';import {completion,shift,type Habit} from '../../v3/src/model';import {usePreviewState,loadPreview} from './state';
 import {QuranPage,PrayerPage,AdhkarPage} from './services';
