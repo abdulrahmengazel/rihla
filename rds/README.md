@@ -1,0 +1,2 @@
+# RDS 0.1 foundation
+Run npm install then npm run storybook. npm run build checks TypeScript and builds the catalog. Custom Material 3 Expressive inspired components, RTL, light/dark/system themes. No storage or APIs. Navigation, dialogs, fonts, full accessibility and visual regression testing remain pending.
