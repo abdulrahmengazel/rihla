@@ -1,5 +1,5 @@
 import {useId,type ReactNode} from 'react';
-import {Card,Stack,Button,Progress,DhikrCounter} from './index';
+import {Card,Stack,Button,Progress,DhikrCounter} from './primitives';
 import {Typography,QuranText,Icon,IconButton,type IconName} from './typography';
 import './domain.css';
 function Heading({title,icon,subtitle,action}:{title:string;icon:IconName;subtitle?:string;action?:ReactNode}){return <div className="rds-domain-heading"><span className="rds-domain-icon"><Icon name={icon}/></span><div><Typography variant="title" as="h2">{title}</Typography>{subtitle&&<Typography variant="label">{subtitle}</Typography>}</div>{action}</div>}
