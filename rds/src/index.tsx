@@ -9,3 +9,5 @@ export function TextField({label,error,...props}:InputHTMLAttributes<HTMLInputEl
 export function Progress({value,max=100,label}:{value:number;max?:number;label:string}){const limit=Number.isFinite(max)&&max>0?max:100;return <progress className="rds-progress" aria-label={label} max={limit} value={Number.isFinite(value)?Math.max(0,Math.min(value,limit)):0}/>}
 export function DhikrCounter({value,target,onChange,label}:{value:number;target:number;onChange:(value:number)=>void;label:string}){return <Card><div className="rds-counter"><h2>{label}</h2><button type="button" className="rds-counter-main" aria-label="زيادة العداد" onClick={()=>onChange(value+1)}>{value}</button><Progress label="تقدم الذكر" value={value} max={target}/><span>{value} / {target}</span><div className="rds-row"><Button variant="outlined" disabled={value<=0} onClick={()=>onChange(Math.max(0,value-1))}>−1</Button><Button variant="tonal" onClick={()=>onChange(0)}>تصفير</Button></div></div></Card>}
 export * from './layouts';
+
+export * from './feedback';
