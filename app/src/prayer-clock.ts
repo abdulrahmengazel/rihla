@@ -8,10 +8,11 @@ function wallTime(date:string,time:string,timezone:string){
  for(let i=0;i<4;i++){const p=localParts(new Date(instant),timezone);const actual=Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second+'Z');if(actual===wanted)return instant;instant+=wanted-actual}
  throw Error('Unresolvable local prayer time');
 }
-export function nextPrayer(now:Date,date:string,timezone:string,today:Record<string,string>,tomorrow:Record<string,string>){
+export function nextPrayer(now:Date,date:string,timezone:string,today:Record<string,string>,tomorrow?:Record<string,string>){
  if(prayerDate(now,timezone)!==date)return null;
  const entries=prayerKeys.map((key,index)=>({key,index,time:today[key].slice(0,5),at:wallTime(date,today[key],timezone)}));
  const nextDate=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
- const next=entries.find(p=>p.at>now.getTime())??{key:'Fajr',index:0,time:tomorrow.Fajr.slice(0,5),at:wallTime(nextDate,tomorrow.Fajr,timezone)};
+ const upcoming=entries.find(p=>p.at>now.getTime());if(!upcoming&&!tomorrow)return null;
+ const next=upcoming??{key:'Fajr',index:0,time:tomorrow!.Fajr.slice(0,5),at:wallTime(nextDate,tomorrow!.Fajr,timezone)};
  const remaining=Math.max(0,Math.ceil((next.at-now.getTime())/1000));return {...next,countdown:[Math.floor(remaining/3600),Math.floor(remaining%3600/60),remaining%60].map(n=>String(n).padStart(2,'0')).join(':')};
 }
