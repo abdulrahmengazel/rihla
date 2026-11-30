@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 const state={version:2,theme:'dark',start:'2026-11-30',habits:[{id:'w0',name:'الفجر',type:'check',target:1,group:'prayer'}],programs:[],days:{}};
-const extras={'rihla-v4-prayer-location':'{"latitude":39.9,"longitude":32.8,"method":"13"}','rihla-v4-city':'Ankara','rihla-v4-country':'Turkey','rihla-v4-method':'13','rihla-v4-bookmarks':'["1"]','rihla-v4-dhikr-2026-11-30':'{"0":15}'};
+const extras={'rihla-v4-reading-position':'{"surah":2,"ayah":15}','rihla-v4-prayer-location':'{"latitude":39.9,"longitude":32.8,"method":"13"}','rihla-v4-city':'Ankara','rihla-v4-country':'Turkey','rihla-v4-method':'13','rihla-v4-bookmarks':'["1"]','rihla-v4-dhikr-2026-11-30':'{"0":15}'};
 const backup={format:'rihla-v4-backup',version:1,state,extras};
 test('restore complete V4 backup without changing legacy storage',async({page})=>{await page.goto('/');await page.evaluate(()=>localStorage.setItem('rihla-v2',JSON.stringify({version:2,theme:'light',start:'2026-11-30',habits:[],programs:[],days:{}})));const legacy=await page.evaluate(()=>localStorage.getItem('rihla-v2'));await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();page.once('dialog',d=>d.accept());await page.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});await expect(page.locator('.rds')).toHaveAttribute('data-theme','dark');expect(await page.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(extras))).toEqual(extras);expect(await page.evaluate(()=>localStorage.getItem('rihla-v2'))).toBe(legacy)});
 test('reject backup attempting legacy overwrite',async({page})=>{await page.goto('/');await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();await page.locator('input[type=file]').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backup,extras:{'rihla-v2':'invalid'}}))});await expect(page.getByRole('status')).toHaveText('ملف غير صالح');expect(await page.evaluate(()=>localStorage.getItem('rihla-v2'))).toBeNull()});
@@ -10,4 +10,28 @@ test('reject invalid prayer location in backup',async({page})=>{
  await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
  await page.locator('input[type=file]').setInputFiles({name:'invalid-location.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backup,extras:{...extras,'rihla-v4-prayer-location':JSON.stringify({latitude:91,longitude:32,method:'13'})}}))});
  await expect(page.getByRole('status')).toHaveText('ملف غير صالح');
+});
+
+test('migrate legacy state once and preserve both copies',async({page})=>{
+ await page.goto('/');
+ const legacy=JSON.stringify({...state,theme:'light'});
+ await page.evaluate(raw=>{localStorage.removeItem('rihla-v4-preview');localStorage.setItem('rihla-v2',raw)},legacy);
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>localStorage.getItem('rihla-v4-preview'))).toBe(legacy);
+ await page.evaluate(raw=>localStorage.setItem('rihla-v4-preview',raw),JSON.stringify(state));
+ await page.reload();
+ await expect(page.locator('.rds')).toHaveAttribute('data-theme','dark');
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v2'))).toBe(legacy);
+ await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
+ await expect(page.getByRole('button',{name:'تصدير البيانات القديمة',exact:true})).toBeVisible();
+});
+test('reject invalid reading position without replacing stored state',async({page})=>{
+ await page.goto('/');
+ const raw=JSON.stringify(state);
+ await page.evaluate(raw=>localStorage.setItem('rihla-v4-preview',raw),raw);
+ await page.reload();
+ await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
+ await page.locator('input[type=file]').setInputFiles({name:'invalid-reading.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backup,extras:{...extras,'rihla-v4-reading-position':JSON.stringify({surah:115,ayah:1})}}))});
+ await expect(page.getByRole('status')).toHaveText('ملف غير صالح');
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-preview'))).toBe(raw);
 });
