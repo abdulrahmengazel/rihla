@@ -1,0 +1,92 @@
+name: Consolidate and publish Rihla
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/consolidate-rihla.yml']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  consolidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Consolidate source
+        shell: bash
+        run: |
+          if [ ! -d app ]; then
+            git mv v4 app
+            mkdir -p app/src/core app/src/design
+            cp v3/src/model.ts v3/src/api.ts v3/src/statistics.ts app/src/core/
+            cp -r rds/src/. app/src/design/
+            python - <<'PY'
+          from pathlib import Path
+          import re, os
+          for p in Path('app').rglob('*'):
+              if p.suffix not in ('.ts','.tsx','.js','.mjs','.css') or not p.is_file():
+                  continue
+              s=p.read_text()
+              def rewrite(m):
+                  target=Path('app/src') / ('core' if m[1]=='v3' else 'design') / m[2]
+                  rel=os.path.relpath(target,p.parent)
+                  return rel if rel.startswith('.') else './'+rel
+              s=re.sub(r'(?:\.\./)+(v3|rds)/src/([\w./-]+)',rewrite,s)
+              p.write_text(s)
+          PY
+            git rm -r --ignore-unmatch v3 rds prototype
+            git rm --ignore-unmatch index.html sw.js manifest.json icon192.png icon512.svg
+            git rm --ignore-unmatch .github/workflows/v3-validation.yml .github/workflows/v4-validation.yml .github/workflows/rds-validation.yml
+            python - <<'PY'
+          from pathlib import Path
+          p=Path('.github/workflows/deploy-pages.yml')
+          s=p.read_text().replace('      - run: npm install --no-audit --no-fund\n        working-directory: rds\n','').replace('working-directory: v4','working-directory: app').replace('v4/','app/').replace('v4-test-report','rihla-test-report')
+          p.write_text(s)
+          Path('README.md').write_text('# رحلة مع الله — Rihla\n\nSingle maintained application: app/ on main.\n\nProduction: https://abdulrahmengazel.github.io/rihla/\n\nRun npm install, npm run build and npm run test:e2e inside app/. Historical storage identifiers remain compatible. Deployment requires successful build and tests.\n')
+          PY
+          fi
+      - run: npm install --no-audit --no-fund
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npm run test:e2e
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consolidation-test-report
+          path: |
+            app/playwright-report
+            app/test-results
+          if-no-files-found: ignore
+      - name: Commit validated standalone source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Adopt standalone Rihla application"
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+  deploy:
+    needs: consolidate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
