@@ -16,3 +16,17 @@ const validIndex=(v:unknown)=>Array.isArray(v)&&v.length>0&&v.every(s=>object(s)
 const validEditions=(v:unknown)=>Array.isArray(v)&&v.length===3&&v.every(e=>object(e)&&Array.isArray(e.ayahs)&&e.ayahs.length>0&&e.ayahs.every(a=>object(a)&&Number.isInteger(a.number)&&typeof a.text==='string'));
 export const cachedSurahs=()=>cachedQuran('index',surahs,validIndex);
 export const cachedReadSurah=(n:number)=>cachedQuran('surah-'+n,()=>readSurah(n),validEditions);
+
+export async function downloadedSurahs():Promise<number[]>{
+ const cache=await caches.open(cacheName);
+ const keys=await cache.keys();
+ const result:number[]=[];
+ for(const key of keys){const match=new URL(key.url).pathname.match(/\/quran-data\/surah-(\d+)$/);if(!match)continue;const n=Number(match[1]);if(n<1||n>114)continue;try{const response=await cache.match(key);if(response&&validEditions(await response.json()))result.push(n)}catch{}}
+ return [...new Set(result)].sort((a,b)=>a-b);
+}
+export async function removeDownloadedSurah(n:number){
+ if(!Number.isInteger(n)||n<1||n>114)throw Error('Invalid surah');
+ await (await caches.open(cacheName)).delete(url('surah-'+n));
+ const api=await caches.open('rihla-v4-api-v1');
+ for(const request of await api.keys()){const u=new URL(request.url);if(u.origin==='https://api.alquran.cloud'&&u.pathname.startsWith('/v1/surah/'+n+'/editions/'))await api.delete(request)}
+}
