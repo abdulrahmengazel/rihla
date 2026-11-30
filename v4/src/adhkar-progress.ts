@@ -1,11 +1,13 @@
+import {storageKeys,writeStored} from './storage';
 import {adhkar} from './adhkar';
 export const categories=[{id:'morning',title:'أذكار الصباح',indices:[11,12,13,14,6,9,10,0]},{id:'evening',title:'أذكار المساء',indices:[11,12,13,15,6,9,10,16,0]},{id:'daily',title:'الأذكار اليومية',indices:[1,7,8]},...['الفجر','الظهر','العصر','المغرب','العشاء'].map((name,i)=>({id:'prayer'+i,title:'أذكار بعد '+name,indices:[2,3,4,5]}))];
 export const countKey=(id:string,i:number)=>id==='daily'?String(i):id+'-'+i;
 export function completedCount(c:typeof categories[number],counts:Record<string,number>){return c.indices.filter(i=>Number.isFinite(counts[countKey(c.id,i)])&&counts[countKey(c.id,i)]>=adhkar[i].target).length}
 export function habitProgress(counts:Record<string,number>,changedKey?:string){const values:Record<string,number>={};for(const c of categories.filter(c=>c.id==='morning'||c.id==='evening')){if(c.indices.some(i=>changedKey===undefined?Object.prototype.hasOwnProperty.call(counts,countKey(c.id,i)):countKey(c.id,i)===changedKey))values[c.id==='morning'?'w5':'w6']=Number(completedCount(c,counts)===c.indices.length)}if((changedKey===undefined||changedKey==='1')&&Number.isFinite(counts['1'])&&counts['1']>=0)values.ist=counts['1'];return values}
 
-export const dhikrStorageKey=(date:string)=>'rihla-v4-dhikr-'+date;
-export function saveDhikrCounts(storage:Storage,date:string,counts:Record<string,number>){if(Object.values(counts).some(n=>!Number.isFinite(n)||n<0))throw new Error('Invalid dhikr counter');storage.setItem(dhikrStorageKey(date),JSON.stringify(counts))}
+export const dhikrStorageKey=storageKeys.dhikr;
+const validCounts=(v:unknown):v is Record<string,number>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.values(v).every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0);
+export function saveDhikrCounts(storage:Storage,date:string,counts:Record<string,number>){writeStored(storage,dhikrStorageKey(date),counts,validCounts,JSON.stringify)}
 export function readDhikrCounts(storage:Storage,date:string):Record<string,number>{try{const raw=JSON.parse(storage.getItem(dhikrStorageKey(date))??storage.getItem('rihla-v3-dhikr-'+date)??'{}');if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};return Object.fromEntries(Object.entries(raw).filter((entry):entry is [string,number]=>typeof entry[1]==='number'&&Number.isFinite(entry[1])&&entry[1]>=0))}catch{return {}}}
 export function summarizeDhikr(storage:Storage,dates:string[]){const total=categories.reduce((n,c)=>n+c.indices.length,0)*dates.length;let completed=0,istighfar=0;for(const date of dates){const counts=readDhikrCounts(storage,date);completed+=categories.reduce((n,c)=>n+completedCount(c,counts),0);istighfar+=counts['1']??0}return {completed,total,istighfar}}
 
