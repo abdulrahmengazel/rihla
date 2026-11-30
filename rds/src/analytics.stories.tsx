@@ -1,4 +1,4 @@
-import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react-vite';import {AnalyticsDashboard,StatCard,ProgressRing,Card,WeeklyBarChart,MonthlyTrendChart,ActivityHeatmap,ComparisonCard,Typography,Stack} from './index';
+import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react';import {AnalyticsDashboard,StatCard,ProgressRing,Card,WeeklyBarChart,MonthlyTrendChart,ActivityHeatmap,ComparisonCard,Typography,Stack} from './index';
 const meta={title:'RDS/Analytics'} satisfies Meta;export default meta;type Story=StoryObj;
 const weekly=['س','ح','ن','ث','ر','خ','ج'].map((label,i)=>({label,value:[60,80,40,null,100,70,85][i]}));
 const days=Array.from({length:30},(_,i)=>({date:'2026-11-'+String(i+1).padStart(2,'0'),day:i+1,value:i%6===0?null:i%5*25}));
