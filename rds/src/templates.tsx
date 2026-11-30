@@ -1,5 +1,5 @@
 import {useId,type ReactNode,type ComponentProps} from 'react';
-import {Card,Stack,Button,TextField} from './index';
+import {Card,Stack,Button,TextField} from './primitives';
 import {ResponsiveGrid,ListDetailLayout} from './layouts';
 import {Typography,Icon,IconButton} from './typography';
 import {EmptyState,ErrorState,LoadingState,OfflineState} from './feedback';
