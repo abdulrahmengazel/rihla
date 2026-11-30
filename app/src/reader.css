@@ -17,3 +17,8 @@
  .rds-shell .rds-field input,.rds-shell select,.rds-shell textarea{font-size:16px}
 }
 @media(max-width:340px){.v4-section-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Dashboard-only compact cards; keep full width on very narrow screens. */
+.today-summary .rds-grid{gap:12px}.today-summary .rds-card{padding:16px;min-width:0}.today-summary .rds-button{padding-inline:10px;width:100%}.today-summary .rds-stack{gap:10px}
+@media(max-width:359px){.today-summary .rds-grid>*{grid-column:span 4}}
+@media(min-width:360px) and (max-width:599px){.today-summary .rds-card{padding:12px}.today-summary .rds-button{font-size:13px;min-height:48px}.today-summary .rds-domain-heading{flex-wrap:wrap}}
