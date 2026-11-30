@@ -55,6 +55,8 @@ jobs:
         working-directory: beta-source/v4
       - run: npm run build
         working-directory: beta-source/v4
+      - run: npx playwright install --with-deps chromium
+        working-directory: beta-source/v4
       - run: npm run test:e2e
         working-directory: beta-source/v4
       - name: Package isolated V4 beta
