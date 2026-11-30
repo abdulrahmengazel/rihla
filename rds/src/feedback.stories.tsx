@@ -1,0 +1,7 @@
+import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react-vite';import {Button,Stack,Dialog,BottomSheet,Snackbar,Skeleton,EmptyState,ErrorState,OfflineState,LoadingState} from './index';
+const meta={title:'RDS/Feedback'} satisfies Meta;export default meta;type Story=StoryObj;
+function ModalDemo(){const [open,setOpen]=useState<'dialog'|'sheet'|null>(null);const close=()=>setOpen(null);return <Stack><Button onClick={()=>setOpen('dialog')}>حذف برنامج</Button><Button variant="tonal" onClick={()=>setOpen('sheet')}>عرض التفسير</Button><Dialog open={open==='dialog'} title="حذف البرنامج؟" onClose={close} actions={<Button onClick={close}>تأكيد</Button>}><p>مثال توضيحي لا يحذف بيانات حقيقية.</p></Dialog><BottomSheet open={open==='sheet'} title="التفسير" onClose={close}><p>مساحة عرض التفسير مع المصدر.</p></BottomSheet></Stack>}
+export const Modals:Story={render:()=> <ModalDemo/>};
+function MessageDemo(){const [visible,setVisible]=useState(true);return visible?<Snackbar message="تم حفظ الملاحظة التجريبية" action="تراجع" onAction={()=>setVisible(false)} onDismiss={()=>setVisible(false)}/>:<Button onClick={()=>setVisible(true)}>عرض الرسالة</Button>}
+export const Messages:Story={render:()=> <MessageDemo/>};
+export const States:Story={render:()=> <Stack><EmptyState title="لا توجد برامج" description="أضف برنامجاً للبدء"/><ErrorState title="تعذر التحميل" description="تحقق من الاتصال"/><OfflineState title="أنت غير متصل" description="المحتوى المحلي متاح"/><LoadingState/><Skeleton height={80}/><Skeleton width="60%"/></Stack>};
