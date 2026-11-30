@@ -18,18 +18,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install legacy design dependencies only before consolidation
-        if: ${{ hashFiles('app/package.json') == '' }}
-        run: npm install --no-audit --no-fund
-        working-directory: rds
-      - run: npm install --no-audit --no-fund
-        working-directory: ${{ hashFiles('app/package.json') != '' && 'app' || 'v4' }}
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
       - run: npm run build
-        working-directory: ${{ hashFiles('app/package.json') != '' && 'app' || 'v4' }}
+        working-directory: app
       - run: npx playwright install --with-deps chromium
-        working-directory: ${{ hashFiles('app/package.json') != '' && 'app' || 'v4' }}
+        working-directory: app
       - run: npm run test:e2e
-        working-directory: ${{ hashFiles('app/package.json') != '' && 'app' || 'v4' }}
+        working-directory: app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,12 +33,10 @@ jobs:
           path: |
             app/playwright-report
             app/test-results
-            v4/playwright-report
-            v4/test-results
           if-no-files-found: ignore
       - run: |
           mkdir -p site
-          if [ -d app/dist ]; then cp -r app/dist/. site/; else cp -r v4/dist/. site/; fi
+          cp -r app/dist/. site/
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
