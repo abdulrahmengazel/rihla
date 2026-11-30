@@ -1,0 +1,14 @@
+import {useEffect,useId,useRef,type ReactNode} from 'react';
+import './feedback.css';
+type ModalProps={open:boolean;title:string;children:ReactNode;onClose:()=>void;actions?:ReactNode;kind?:'dialog'|'sheet'};
+function Modal({open,title,children,onClose,actions,kind='dialog'}:ModalProps){const ref=useRef<HTMLDialogElement>(null);const id=useId();useEffect(()=>{const node=ref.current;if(!node)return;if(open&&!node.open)node.showModal();else if(!open&&node.open)node.close();return()=>{if(node.open)node.close()}},[open]);return <dialog ref={ref} className="rds-modal" data-kind={kind} aria-labelledby={id} onCancel={e=>{e.preventDefault();onClose()}}>{kind==='sheet'&&<div className="rds-sheet-handle" aria-hidden="true"/>}<h2 id={id}>{title}</h2>{children}<div className="rds-modal-actions">{actions}<button type="button" className="rds-button" data-variant="text" onClick={onClose}>إغلاق</button></div></dialog>}
+export function Dialog(props:Omit<ModalProps,'kind'>){return <Modal {...props}/>}
+export function BottomSheet(props:Omit<ModalProps,'kind'>){return <Modal {...props} kind="sheet"/>}
+export function Snackbar({message,action,onAction,onDismiss}:{message:string;action?:string;onAction?:()=>void;onDismiss?:()=>void}){return <div className="rds-snackbar"><span role="status">{message}</span>{action&&onAction&&<button type="button" onClick={onAction}>{action}</button>}{onDismiss&&<button type="button" aria-label="إغلاق الرسالة" onClick={onDismiss}>×</button>}</div>}
+export function Skeleton({height=24,width='100%'}:{height?:number;width?:string}){return <div aria-hidden="true" className="rds-skeleton" style={{height,width}}/>}
+type StateProps={title:string;description?:string;action?:ReactNode};
+function StateView({title,description,action,kind}:{kind:'empty'|'error'|'offline'|'loading'}&StateProps){const paths={empty:'M4 4h16v16H4z M8 12h8',error:'M12 3L2 21h20z M12 9v5 M12 17v1',offline:'M3 3l18 18 M2 8q10-8 20 0 M5 12q7-5 14 0 M9 16q3-2 6 0',loading:''};return <section className="rds-state" data-kind={kind} role={kind==='error'?'alert':kind==='loading'?'status':undefined} aria-busy={kind==='loading'||undefined}>{kind==='loading'?<div className="rds-spinner" aria-hidden="true"/>:<span className="rds-state-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={paths[kind]}/></svg></span>}<h2>{title}</h2>{description&&<p>{description}</p>}{action}</section>}
+export function EmptyState(props:StateProps){return <StateView {...props} kind="empty"/>}
+export function ErrorState(props:StateProps){return <StateView {...props} kind="error"/>}
+export function OfflineState(props:StateProps){return <StateView {...props} kind="offline"/>}
+export function LoadingState(props:Partial<StateProps>){return <StateView title="جارٍ التحميل" {...props} kind="loading"/>}

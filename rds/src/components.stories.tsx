@@ -1,0 +1,6 @@
+import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react';import {Button,Card,Stack,TextField,Progress,DhikrCounter} from './index';
+const meta={title:'RDS/Foundation',component:Button} satisfies Meta<typeof Button>;export default meta;type Story=StoryObj<typeof meta>;
+export const Actions:Story={render:()=> <Stack><Button>متابعة</Button><Button variant="tonal">التفاصيل</Button><Button variant="outlined">إلغاء</Button><Button variant="text">عرض المزيد</Button><Button disabled>غير متاح</Button></Stack>};
+export const Surfaces:Story={render:()=> <Stack><Card variant="hero"><h2>الصلاة القادمة</h2><p>العصر — مثال تصميمي</p></Card><Card><h3>ورد القرآن</h3><Progress label="الورد" value={60}/></Card><Card variant="outlined">بطاقة بحدود</Card></Stack>};
+export const Fields:Story={render:()=> <Stack><TextField label="اسم البرنامج"/><TextField label="المدينة" error="أدخل اسم المدينة"/><TextField label="حقل معطل" disabled/></Stack>};
+function CounterExample(){const [value,setValue]=useState(0);return <DhikrCounter label="أستغفر الله" value={value} target={100} onChange={setValue}/>};export const Counter:Story={render:()=> <CounterExample/>};

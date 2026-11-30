@@ -1,0 +1,4 @@
+.v4-reader .rds-quran-text{font-size:var(--reader-size,28px)}
+.v4-reader audio{max-width:100%}
+
+.v4-prayer-list{display:grid;gap:0}.v4-prayer-row{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;padding:8px 4px;cursor:pointer}.v4-prayer-row+.v4-prayer-row{border-top:1px solid var(--outline)}.v4-prayer-row input{width:24px;height:24px;accent-color:var(--primary);margin:0}.v4-date{display:flex;align-items:center;justify-content:space-between;gap:12px}.v4-date input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--outline);border-radius:12px;padding:8px 12px;min-height:44px}.v4-compact-hero svg{max-width:112px;height:auto}.v4-compact-hero .rds-card{padding:16px}

@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "رحلة مع الله V4",
+  "short_name": "رحلة V4",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5faf5",
+  "theme_color": "#176b50",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

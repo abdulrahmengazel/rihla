@@ -1,0 +1,4 @@
+import type {Meta,StoryObj} from '@storybook/react';import {Typography,QuranText,Icon,IconButton,symbols,type IconName,Stack} from './index';
+const meta={title:'RDS/Typography and icons'} satisfies Meta;export default meta;type Story=StoryObj;
+export const TypeScale:Story={render:()=> <Stack><Typography variant="display" as="h1">رحلة مع الله</Typography><Typography variant="headline" as="h2">ورد اليوم</Typography><Typography variant="title" as="h3">القرآن الكريم</Typography><Typography>خصص وقتاً للقراءة والتدبر.</Typography><Typography variant="label">آخر قراءة</Typography><QuranText>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</QuranText></Stack>};
+export const Icons:Story={render:()=> <div className="rds-row">{(Object.keys(symbols) as IconName[]).map(name=><div key={name} style={{width:100,textAlign:'center'}}><IconButton icon={name} label={name}/><Typography variant="label">{name}</Typography><Icon name={name} filled/></div>)}</div>};

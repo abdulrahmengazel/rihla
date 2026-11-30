@@ -1,0 +1,4 @@
+import {useState} from 'react';import {parse,key,update,empty,dateKey,type State,type Day} from '../../v3/src/model';
+const previewKey='rihla-v4-preview';
+export function loadPreview(storage:Storage):State{return parse(storage.getItem(previewKey)??storage.getItem(key))}
+export function usePreviewState(){const [state,setState]=useState(()=>loadPreview(localStorage));const [error,setError]=useState('');const [date,setDate]=useState(dateKey());function change(fn:(s:State)=>State){const next=fn(state);try{localStorage.setItem(previewKey,JSON.stringify(next));setState(next);setError('')}catch{setError('تعذر حفظ بيانات المعاينة')}}return {state,date,setDate,error,change,day:state.days[date]??empty(),changeDay:(fn:(d:Day)=>Day)=>change(s=>update(s,date,fn))}}
