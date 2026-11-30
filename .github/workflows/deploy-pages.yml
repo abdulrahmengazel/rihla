@@ -46,7 +46,7 @@ jobs:
           cp preview-source/prototype/{index.html,style.css,app.js} site/preview/
       - uses: actions/checkout@v4
         with:
-          ref: c1606b81fa0eee56d368a9cc2222b6e4c6b3e36f
+          ref: ac20b2839a69a34509a88e6f337c3b593c5a24a4
           path: beta-source
           persist-credentials: false
       - run: npm install --no-audit --no-fund
