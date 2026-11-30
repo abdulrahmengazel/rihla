@@ -1,0 +1,16 @@
+import {test,expect,type Page} from '@playwright/test';
+async function open(page:Page){await page.getByRole('navigation').getByRole('button',{name:'العبادات',exact:true}).click();await page.getByRole('button',{name:'الأذكار',exact:true}).click()}
+async function category(page:Page,title:string){await page.locator('.rds-card').filter({has:page.getByText(title,{exact:true})}).getByRole('button',{name:'فتح الأذكار'}).click()}
+const counter=(page:Page)=>page.getByRole('button',{name:'زيادة العداد'});
+test('morning evening and prayer counters are independent and persistent',async({page})=>{
+ await page.goto('/');await page.getByLabel('التاريخ',{exact:true}).fill('2026-11-30');await open(page);
+ await category(page,'أذكار الصباح');await counter(page).click();await expect(counter(page)).toHaveText('1');
+ await page.getByRole('button',{name:'العودة إلى الأقسام',exact:true}).click();
+ await category(page,'أذكار المساء');await expect(counter(page)).toHaveText('0');
+ await page.getByRole('button',{name:'العودة إلى الأقسام',exact:true}).click();
+ await category(page,'أذكار بعد الفجر');await counter(page).click();
+ await page.getByRole('button',{name:'العودة إلى الأقسام',exact:true}).click();
+ await category(page,'أذكار بعد الظهر');await expect(counter(page)).toHaveText('0');
+ await page.reload();await page.getByLabel('التاريخ',{exact:true}).fill('2026-11-30');await open(page);await category(page,'أذكار الصباح');await expect(counter(page)).toHaveText('1');
+ await page.getByLabel('التاريخ',{exact:true}).fill('2026-12-01');await category(page,'أذكار الصباح');await expect(counter(page)).toHaveText('0');
+});
