@@ -13,3 +13,5 @@ export * from './layouts';
 export * from './feedback';
 
 export * from './typography';
+
+export * from './domain';
