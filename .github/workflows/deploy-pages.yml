@@ -46,7 +46,7 @@ jobs:
           cp preview-source/prototype/{index.html,style.css,app.js} site/preview/
       - uses: actions/checkout@v4
         with:
-          ref: ac20b2839a69a34509a88e6f337c3b593c5a24a4
+          ref: c635e283a3de806cbb572cb85f15f6a63db83b7b
           path: beta-source
           persist-credentials: false
       - run: npm install --no-audit --no-fund
@@ -63,6 +63,7 @@ jobs:
         run: |
           mkdir -p site/v4
           cp -r beta-source/v4/dist/. site/v4/
+          git -C beta-source rev-parse HEAD > site/v4/version.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -90,3 +91,4 @@ jobs:
               grep -q 'رحلة مع الله V4' /tmp/rihla-smoke
             fi
           done
+          curl --fail --silent --show-error --retry 8 --retry-all-errors --retry-delay 10 "$base/v4/version.txt" | grep -Fx 'c635e283a3de806cbb572cb85f15f6a63db83b7b'
