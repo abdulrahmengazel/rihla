@@ -1,0 +1,10 @@
+import type {ReactNode} from 'react';
+import {Button,Card,Stack,Typography,ResponsiveGrid,TemplateSection} from './design/index';
+import type {State,Day,Habit} from './core/model';
+import {PrayerPage,AdhkarPage} from './services';
+import {DuaPage} from './dua-page';
+export type WorshipSection='prayer'|'adhkar'|'dua';
+type Props={state:State;date:string;day:Day;worship:WorshipSection;onSection:(section:WorshipSection)=>void;value:(id:string,n:number)=>void;onProgress:(values:Record<string,number>)=>void;habit:(h:Habit)=>ReactNode};
+export function WorshipPage({state,date,day,worship,onSection,value,onProgress,habit}:Props){
+return <Stack><div className="rds-row" role="group" aria-label="أقسام العبادات"><Button variant={worship==='prayer'?'filled':'tonal'} aria-pressed={worship==='prayer'} onClick={()=>onSection('prayer')}>الصلاة</Button><Button variant={worship==='adhkar'?'filled':'tonal'} aria-pressed={worship==='adhkar'} onClick={()=>onSection('adhkar')}>الأذكار</Button><Button variant={worship==='dua'?'filled':'tonal'} aria-pressed={worship==='dua'} onClick={()=>onSection('dua')}>الأدعية</Button></div>{worship==='dua'?<Stack><Card><Stack><Typography variant="title">متابعة الدعاء اليومية</Typography><label><input type="checkbox" checked={!!day.values.dua} onChange={e=>value('dua',+e.target.checked)}/> دعوت الله في هذا اليوم</label></Stack></Card><DuaPage/></Stack>:worship==='prayer'?<><PrayerPage date={date} day={day} onToggle={value}/><TemplateSection title="الوتر وقيام الليل"><Card><div className="v4-prayer-list">{state.habits.filter(h=>['w7','w8'].includes(h.id)).map(h=><label key={h.id} className="v4-prayer-row"><span>{h.name}</span><input type="checkbox" checked={!!day.values[h.id]} onChange={e=>value(h.id,+e.target.checked)}/></label>)}</div></Card></TemplateSection></>:<><AdhkarPage key={date} date={date} onProgress={onProgress}/>{state.habits.some(h=>h.group==='dhikr'&&!['ist','w5','w6'].includes(h.id))&&<TemplateSection title="متابعة الورد"><ResponsiveGrid>{state.habits.filter(h=>h.group==='dhikr'&&!['ist','w5','w6'].includes(h.id)).map(habit)}</ResponsiveGrid></TemplateSection>}</>}</Stack>;
+}

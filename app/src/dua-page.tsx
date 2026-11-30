@@ -1,0 +1,12 @@
+import {DuaShareActions} from './dua-share';
+import {PersonalDuaPage} from './personal-dua-page';
+import {useState} from 'react';
+import {Button,Stack,Typography,TextField,DuaCard} from './design/index';
+import {duas,duaCategories,duaKind} from './dua';
+import {readDuaFavorites,saveDuaFavorites} from './dua-favorites';
+const normalize=(s:string)=>s.replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').trim();
+export function DuaPage(){const [personal,P]=useState(false);const [category,C]=useState(''),[query,Q]=useState(''),[favorites,F]=useState(()=>readDuaFavorites(localStorage)),[only,O]=useState(false),[error,E]=useState(''),[kind,K]=useState('');
+function toggle(id:string){const next=favorites.includes(id)?favorites.filter(x=>x!==id):[...favorites,id];try{saveDuaFavorites(localStorage,next);F(next);E('')}catch{E('تعذر حفظ المفضلة')}}
+const filtered=duas.filter(d=>(!kind||duaKind(d)===kind)&&(!only||favorites.includes(d.id))&&(!category||d.category===category)&&normalize(d.title+' '+d.text+' '+d.source).includes(normalize(query)));
+if(personal)return <PersonalDuaPage onBack={()=>P(false)}/>;
+return <Stack><Typography variant="headline">مكتبة الأدعية</Typography><Button variant="tonal" onClick={()=>P(true)}>أدعيتي الشخصية</Button><div className="rds-row" role="group" aria-label="عرض الأدعية"><Button variant={only?'tonal':'filled'} aria-pressed={!only} onClick={()=>{O(false);C('');Q('')}}>جميع الأدعية</Button><Button variant={only?'filled':'tonal'} aria-pressed={only} onClick={()=>{O(true);C('');Q('')}}>المفضلة ({favorites.length})</Button></div><TextField label="البحث في الأدعية" value={query} onChange={e=>Q(e.target.value)}/><label>نوع الدعاء<select value={kind} onChange={e=>K(e.target.value)}><option value="">جميع المصادر</option><option value="quran">أدعية قرآنية</option><option value="hadith">أدعية نبوية</option></select></label><label>التصنيف<select value={category} onChange={e=>C(e.target.value)}><option value="">جميع التصنيفات</option>{duaCategories.map(c=><option key={c}>{c}</option>)}</select></label>{error&&<p role="alert">{error}</p>}<Typography variant="label">{filtered.length} أدعية</Typography>{!filtered.length&&<Typography>{only&&!favorites.length?'لا توجد أدعية في المفضلة بعد':'لا توجد نتائج مطابقة'}</Typography>}{filtered.map(d=><Stack key={d.id}><DuaCard title={d.title} text={d.text} source={d.source} saved={favorites.includes(d.id)} onBookmark={()=>toggle(d.id)}/><DuaShareActions dua={d}/></Stack>)}</Stack>}

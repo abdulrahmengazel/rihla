@@ -1,8 +1,0 @@
-import {useState} from 'react';import type {Meta,StoryObj} from '@storybook/react';import {AppShell,ResponsiveGrid,ListDetailLayout,Card,Button,Stack} from './index';
-const meta={title:'RDS/Adaptive layouts',component:AppShell,parameters:{layout:'fullscreen'}} satisfies Meta<typeof AppShell>;export default meta;type Story=StoryObj;
-const paths=['M3 10l9-7 9 7v11H3z M9 21v-8h6v8','M12 6C8 3 4 4 2 5v15c4-2 7-1 10 1 3-2 6-3 10-1V5c-2-1-6-2-10 1z M12 6v15','M12 21S2 15 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 7-10 13-10 13','M4 20V4h16v16z M8 8h8 M8 12h8','M4 6h16 M4 12h16 M4 18h16'];
-const items=['اليوم','القرآن','العبادات','رحلتي','المزيد'].map((label,i)=>({id:String(i),label,icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d={paths[i]}/></svg>}));
-function Demo(){const [active,setActive]=useState('0');return <AppShell title={items[Number(active)].label} items={items} active={active} onNavigate={setActive}><Stack><Card variant="hero"><h2>{items[Number(active)].label}</h2><p>معاينة التخطيط المتجاوب</p></Card><ResponsiveGrid density="compact">{['القرآن','الاستغفار','الصلاة','البرامج'].map(n=><Card key={n}><h3>{n}</h3><p>بطاقة تجريبية</p></Card>)}</ResponsiveGrid></Stack></AppShell>}
-export const AdaptiveShell:Story={render:()=> <Demo/>};
-function DetailDemo(){const [selected,setSelected]=useState('');return <ListDetailLayout showDetail={!!selected} list={<Stack>{['الفاتحة','البقرة','يوسف'].map(n=><Button key={n} onClick={()=>setSelected(n)}>{n}</Button>)}</Stack>} detail={<Card><Button variant="text" onClick={()=>setSelected('')}>رجوع</Button><h2>{selected||'اختر سورة'}</h2></Card>}/>}
-export const ListDetail:Story={render:()=> <DetailDemo/>};

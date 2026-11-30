@@ -1,0 +1,10 @@
+import {DuaShareActions} from './dua-share';
+import {useState} from 'react';
+import {Button,Card,Stack,Typography,TextField} from './design/index';
+import {readPersonalDuas,savePersonalDuas,type PersonalDua} from './personal-dua';
+export function PersonalDuaPage({onBack}:{onBack:()=>void}){
+ const [items,I]=useState(()=>readPersonalDuas(localStorage)),[draft,D]=useState<PersonalDua|null>(null),[error,E]=useState('');
+ function persist(next:PersonalDua[]){try{savePersonalDuas(localStorage,next);I(next);E('');return true}catch{E('تعذر حفظ الأدعية الشخصية');return false}}
+ function save(){if(!draft)return;const item={...draft,title:draft.title.trim(),text:draft.text.trim()};if(!item.title||!item.text){E('أدخل عنوان الدعاء ونصه');return}if(persist(items.some(d=>d.id===item.id)?items.map(d=>d.id===item.id?item:d):[...items,item]))D(null)}
+ return <Stack><Button variant="tonal" onClick={()=>{if(draft){D(null);E('')}else onBack()}}>{draft?'العودة إلى أدعيتي':'العودة إلى مكتبة الأدعية'}</Button><Typography variant="headline">{draft?'تحرير الدعاء':'أدعيتي الشخصية'}</Typography>{error&&<p role="alert">{error}</p>}{draft?<Card><Stack><TextField label="عنوان الدعاء" value={draft.title} maxLength={120} onChange={e=>D({...draft,title:e.target.value})}/><label>نص الدعاء<textarea rows={6} maxLength={5000} value={draft.text} onChange={e=>D({...draft,text:e.target.value})}/></label><Button onClick={save}>حفظ الدعاء الشخصي</Button></Stack></Card>:<><Button onClick={()=>D({id:'p-'+crypto.randomUUID(),title:'',text:''})}>إضافة دعاء شخصي</Button>{!items.length&&<Typography>لا توجد أدعية شخصية بعد</Typography>}{items.map(d=><Card key={d.id}><Stack><Typography variant="title">{d.title}</Typography><p style={{whiteSpace:'pre-wrap'}}>{d.text}</p><Typography variant="label">دعاء شخصي</Typography><DuaShareActions dua={{...d,source:"دعاء شخصي"}}/><Button variant="tonal" onClick={()=>D({...d})}>تعديل الدعاء</Button><Button variant="text" onClick={()=>{if(confirm('حذف هذا الدعاء الشخصي؟'))persist(items.filter(x=>x.id!==d.id))}}>حذف الدعاء</Button></Stack></Card>)}</>}</Stack>
+}
