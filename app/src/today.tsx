@@ -11,9 +11,9 @@ function NextPrayer({date,onOpen}:{date:string;onOpen:()=>void}){
  const [location]=useState(()=>readPrayerLocation(localStorage));
  const [now,setNow]=useState(()=>new Date());
  useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(timer)},[]);
- const remote=useRemote(async()=>location&&date===dateKey()?Promise.all([cachedLocationTimes(date,location),cachedLocationTimes(shift(date,1),location)]):null,[date,location]);
+ const remote=useRemote(async()=>location&&date===dateKey()?Promise.all([cachedLocationTimes(date,location),cachedLocationTimes(shift(date,1),location).catch(()=>null)]):null,[date,location]);
  let next:ReturnType<typeof nextPrayer>=null;
- try{if(remote.data){const [a,b]=remote.data;next=nextPrayer(now,date,a.meta.timezone,a.timings,b.timings)}}catch{}
+ try{if(remote.data){const [a,b]=remote.data;next=nextPrayer(now,date,a.meta.timezone,a.timings,b?.timings)}}catch{}
  if(date!==dateKey(now))return null;
  if(next)return <PrayerCard name={prayerNames[next.index]} time={next.time} countdown={next.countdown} location={location&&'city' in location?location.city:'موقعك الحالي'} onOpen={onOpen}/>;
  return <Card><Stack><Typography variant="title">الصلاة القادمة</Typography><Typography>{!location?'حدد موقعك لعرض المواقيت':remote.status==='loading'?'جارٍ تحميل المواقيت…':'المواقيت غير متاحة حالياً'}</Typography><Button variant="tonal" onClick={onOpen}>إعدادات مواقيت الصلاة</Button></Stack></Card>;
