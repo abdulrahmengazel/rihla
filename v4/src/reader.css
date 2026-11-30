@@ -2,3 +2,18 @@
 .v4-reader audio{max-width:100%}
 
 .v4-prayer-list{display:grid;gap:0}.v4-prayer-row{display:flex;align-items:center;justify-content:space-between;min-height:52px;gap:12px;padding:8px 4px;cursor:pointer}.v4-prayer-row+.v4-prayer-row{border-top:1px solid var(--outline)}.v4-prayer-row input{width:24px;height:24px;accent-color:var(--primary);margin:0}.v4-date{display:flex;align-items:center;justify-content:space-between;gap:12px}.v4-date input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--outline);border-radius:12px;padding:8px 12px;min-height:44px}.v4-compact-hero svg{max-width:112px;height:auto}.v4-compact-hero .rds-card{padding:16px}
+
+/* Unified mobile controls and safe scrolling. */
+.v4-section-nav{display:flex;flex-wrap:wrap;gap:8px}
+.v4-section-nav .rds-button{flex:1 1 auto;padding-inline:16px}
+.v4-choice{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 4px;cursor:pointer}
+.v4-choice input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--primary)}
+.v4-reader .rds-template-reader>*{scroll-margin-block:80px 100px}
+@media(max-width:599px){
+ .v4-section-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .v4-section-nav .rds-button{padding-inline:6px;font-size:14px;min-height:48px}
+ .v4-date input{width:min(65%,220px)}
+ .rds-shell .rds-page{padding-bottom:24px}
+ .rds-shell .rds-field input,.rds-shell select,.rds-shell textarea{font-size:16px}
+}
+@media(max-width:340px){.v4-section-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
