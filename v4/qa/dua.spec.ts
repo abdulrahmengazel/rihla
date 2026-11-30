@@ -57,3 +57,47 @@ test('explicit daily dua is persisted and reversible',async({page})=>{
  await page.reload();await openDuas(page);
  await expect(page.getByLabel('دعوت الله في هذا اليوم')).not.toBeChecked();
 });
+
+test('source filters distinguish Quran and Sunnah',async({page})=>{
+ await page.goto('./');await openDuas(page);
+ await page.getByLabel('نوع الدعاء').selectOption('hadith');
+ await expect(page.getByText('الهدى والتقى',{exact:true})).toBeVisible();
+ await expect(page.getByText('طلب الخير',{exact:true})).toHaveCount(0);
+ await page.getByLabel('نوع الدعاء').selectOption('quran');
+ await expect(page.getByText('طلب الخير',{exact:true})).toBeVisible();
+ await expect(page.getByText('الهدى والتقى',{exact:true})).toHaveCount(0);
+});
+test('copy and native share include source without recording worship',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async(text:string)=>{sessionStorage.setItem('test-copy',text)}}});
+  Object.defineProperty(navigator,'share',{configurable:true,value:async(data:ShareData)=>{sessionStorage.setItem('test-share',data.text??'')}});
+ });
+ await page.goto('./');await openDuas(page);
+ await page.getByLabel('البحث في الأدعية').fill('طلب الخير');
+ await page.getByRole('button',{name:'نسخ الدعاء',exact:true}).click();
+ await expect(page.getByText('تم نسخ الدعاء',{exact:true})).toBeVisible();
+ const expected=duas.find(d=>d.id==='q2824')!;
+ const text=[expected.title,expected.text,expected.source].join('\n\n');
+ expect(await page.evaluate(()=>sessionStorage.getItem('test-copy'))).toBe(text);
+ await page.getByRole('button',{name:'مشاركة الدعاء',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('test-share'))).toBe(text);
+ await expect(page.getByLabel('دعوت الله في هذا اليوم')).not.toBeChecked();
+});
+test('clipboard failure offers manual copying',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}}));
+ await page.goto('./');await openDuas(page);
+ await page.getByLabel('البحث في الأدعية').fill('طلب الخير');
+ await page.getByRole('button',{name:'نسخ الدعاء',exact:true}).click();
+ await expect(page.getByLabel('نص الدعاء للنسخ')).toBeVisible();
+ await expect(page.getByLabel('نص الدعاء للنسخ')).toHaveValue(/القصص: 24/);
+});
+test('dua tracking remains independent between dates',async({page})=>{
+ await page.goto('./');await openDuas(page);
+ const date=page.locator('input[type=date]').first();
+ await date.fill('2026-11-28');
+ await page.getByLabel('دعوت الله في هذا اليوم').check();
+ await date.fill('2026-11-29');
+ await expect(page.getByLabel('دعوت الله في هذا اليوم')).not.toBeChecked();
+ await date.fill('2026-11-28');
+ await expect(page.getByLabel('دعوت الله في هذا اليوم')).toBeChecked();
+});
