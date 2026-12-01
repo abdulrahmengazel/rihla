@@ -17,3 +17,11 @@ Do not substitute color fonts for existing QCF4 code points or apply whole-word 
 3. Validate color palettes and sample rule annotations against the authoritative color key; confirm browser rendering and offline licensing.
 4. Provide separate mode only when data, fonts and layout can be loaded atomically; never show mismatched glyphs or falsely imply color support.
 5. Obtain approval before changing the primary edition or introducing a different layout.
+
+## 2026-12-02: candidate comparison (research only)
+
+QUL identifies layout 19 as the 1441H print but continues to mark its V4 color font as under proofreading (https://qul.tarteel.ai/resources/mushaf-layout/19). Quran Foundation documents page-specific V4 Tajweed fonts using code_v2 and conditions for caching/bundling (active developer account and attribution): https://api-docs.quran.com/docs/tutorials/fonts/font-rendering/. The candidate mirror https://github.com/hussainsajib/qpc-v4-mushaf-bundle at f84ccb5688d5404748a0d38e6c53e09df4469ec9 contains a derived glyph mapping, not an independently approved source.
+
+A sample comparison by exact surah:ayah:position keys on pages 1,2,3,22,42,187,282,440,585,586,604 found identical word/end marker sequences for all eleven pages but different line breaks on pages 187,282,585,586. Some words need multiple glyph codes. Preserve the current layout; never replace it with the candidate layout by default. Candidate data/fonts are checked only in a separate research CI job and are not bundled, fetched by the application, or exposed as a reader mode.
+
+The research script tests all 604 page sequences, line breaks, word mapping coverage, per-page font cmap and color-table presence. Any mapping candidate still requires authoritative validation of glyph shapes and tajweed annotations, official visual reference, and confirmed permission. A passing structural audit does not authorize release.
