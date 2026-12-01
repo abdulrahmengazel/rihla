@@ -10,7 +10,7 @@ test('morning evening and prayer counters are independent and persistent',async(
  await page.getByRole('button',{name:'العودة إلى الأقسام',exact:true}).click();
  await category(page,'أذكار بعد الفجر');await counter(page).click();
  await page.getByRole('button',{name:'العودة إلى الأقسام',exact:true}).click();
- await category(page,'أذكار بعد الظهر');await expect(counter(page)).toHaveText('0');
+ await category(page,'أذكار صلاة الظهر');await expect(counter(page)).toHaveText('0');await expect(page.getByText('الذكر 1 من 12',{exact:true})).toBeVisible();await counter(page).click();await expect(counter(page)).toHaveText('1');
  await page.reload();await page.getByLabel('التاريخ',{exact:true}).fill('2026-11-30');await open(page);await category(page,'أذكار الصباح');await expect(counter(page)).toHaveText('1');
  await page.getByLabel('التاريخ',{exact:true}).fill('2026-12-01');await category(page,'أذكار الصباح');await expect(counter(page)).toHaveText('0');
 });
