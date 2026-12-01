@@ -44,3 +44,5 @@ body:has(.mushaf-preview[data-theme=dark]){background:#191b17;color:#eee6d2}
 .mushaf-preview .mushaf-glyph[data-bookmarked=true]{border-bottom-color:var(--reader-mark)}
 .mushaf-theme-picker{border:1px solid var(--reader-outline);border-radius:16px;margin:16px 0;padding:12px}
 .mushaf-theme-picker>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+
+.mushaf-downloads{display:grid;gap:10px;border:1px solid var(--reader-outline);border-radius:16px;padding:12px;margin:12px 0}.mushaf-downloads h2,.mushaf-downloads p{margin:0}.mushaf-downloads dl{display:grid;gap:4px;margin:0}.mushaf-downloads dl>div{display:flex;justify-content:space-between}.mushaf-downloads dd{margin:0}.mushaf-preview-drawer .mushaf-download-check{display:flex;align-items:center;gap:8px}.mushaf-preview-drawer .mushaf-download-check input{width:auto;min-height:unset}.mushaf-downloads progress{width:100%}

@@ -155,3 +155,23 @@ test('explicit theme persists and overrides operating system theme',async({page}
  await page.reload();await expect(root).toHaveAttribute('data-theme','paper');expect(await page.evaluate(key=>localStorage.getItem(key),THEME_KEY)).toBe('paper');
  await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'داكن',exact:true}).click();await expect(root).toHaveCSS('color','rgb(238, 230, 210)');
 });
+
+test('download range saves validated page, fonts and tafsir locally and can clear content',async({page,context})=>{
+ await page.addInitScript(()=>{localStorage.setItem('rihla-mushaf-preview-page','3');window.FontFace=class{status='loaded';load(){return Promise.resolve(this)}} as unknown as typeof FontFace;Object.defineProperty(document.fonts,'add',{value:()=>document.fonts})});
+ const data={page:3,font:'QCF4_Hafs_01',surahs:[{id:2,name:'fixture',name_arabic:'fixture',verse_start:6,verse_end:6}],lines:Array.from({length:15},(_,i)=>({line:i+1,words:[{code:0xf100+i,char:String.fromCodePoint(0xf100+i),font:'QCF4_Hafs_01',text:'fixture',type:i===14?'end':'word',verse_key:'2:6',position:i+1}]}))};
+ await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/**',r=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@*/fonts-woff2/**',r=>r.fulfill({body:'fixture',headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://api.alquran.cloud/v1/ayah/2:6/ar.muyassar',r=>r.fulfill({json:{code:200,data:{surah:{number:2},numberInSurah:6,edition:{identifier:'ar.muyassar'},text:'offline fixture tafsir'}},headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://everyayah.com/data/Minshawy_Teacher_128kbps/002006.mp3',r=>r.fulfill({body:Buffer.concat([Buffer.from('ID3'),Buffer.alloc(200)]),headers:{'access-control-allow-origin':'*','content-type':'audio/mpeg'}}));
+ await page.goto('/mushaf-preview.html');await expect(page.locator('.mushaf-glyph')).toHaveCount(15);
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'التنزيل دون إنترنت',exact:true}).click();
+ await page.getByLabel('التفسير الميسر',{exact:true}).check();await page.getByLabel('التلاوة — المنشاوي المعلم',{exact:true}).check();await page.getByRole('button',{name:'تنزيل الصفحات والخطوط'}).click();
+ await expect(page.getByText('اكتمل تنزيل النطاق المحدد.')).toBeVisible();
+ const counts=await page.evaluate(async()=>{const keys=(await caches.keys()).filter(k=>k.startsWith('rihla-mushaf-'));return Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).length))});
+ expect(counts.filter(n=>n===1).length).toBe(4);
+ await page.unrouteAll();await page.route('https://raw.githubusercontent.com/**',r=>r.abort());await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());await page.route('https://api.alquran.cloud/**',r=>r.abort());await page.route('https://everyayah.com/**',r=>r.abort());
+ await page.reload();await expect(page.locator('.mushaf-glyph')).toHaveCount(15);
+ await page.locator('[data-verse="2:6"]').first().dispatchEvent('contextmenu');await page.getByRole('button',{name:'التفسير الميسر',exact:true}).click();await expect(page.getByText('offline fixture tafsir')).toBeVisible();await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'التنزيل دون إنترنت',exact:true}).click();await page.getByRole('button',{name:'حذف المحتوى المخزن'}).click();await page.getByRole('button',{name:'تأكيد الحذف'}).click();await expect(page.getByText('حُذف المحتوى المخزن فقط.')).toBeVisible();
+ expect(await page.evaluate(async()=>{const keys=await caches.keys();return (await Promise.all(keys.filter(k=>k.startsWith('rihla-mushaf-')).map(async k=>(await (await caches.open(k)).keys()).length))).reduce((a,b)=>a+b,0)})).toBe(0);
+});

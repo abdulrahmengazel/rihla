@@ -1,3 +1,4 @@
+import {TAFSIR_CACHE,cached,saveResource,dropResource,requestSignal} from './mushaf-cache';
 import {trackFor} from './mushaf-audio-data';
 export const TAFSIR_EDITION='ar.muyassar';
 const base='https://api.alquran.cloud/v1/ayah/';
@@ -10,8 +11,9 @@ export function validateTafsir(value:unknown,key:string):string{
  if(!object(data.surah)||data.surah.number!==s||data.numberInSurah!==a||!object(data.edition)||data.edition.identifier!==TAFSIR_EDITION||typeof data.text!=='string'||!data.text.trim())throw Error('Tafsir verse or edition mismatch');
  return data.text;
 }
-export async function loadTafsir(key:string,signal?:AbortSignal,fetcher:typeof fetch=fetch){
- const response=await fetcher(tafsirUrl(key),{signal:signal?AbortSignal.any([signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)});
+export async function loadTafsir(key:string,signal?:AbortSignal,fetcher:typeof fetch=fetch,persist=false){
+ signal?.throwIfAborted();const url=tafsirUrl(key);const hit=await cached(TAFSIR_CACHE,url);if(hit){try{return validateTafsir(await hit.json(),key)}catch{await dropResource(TAFSIR_CACHE,url)}}
+ const response=await fetcher(url,{signal:requestSignal(signal)});
  if(!response.ok)throw Error('Tafsir request failed: '+response.status);
- return validateTafsir(await response.json(),key);
+ const data:unknown=await response.json();const text=validateTafsir(data,key);signal?.throwIfAborted();if(persist)await saveResource(TAFSIR_CACHE,url,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}));return text;
 }

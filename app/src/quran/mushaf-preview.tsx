@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {MushafPageView} from './MushafPageView';
+import {MushafDownloads} from './MushafDownloads';
 import {MushafIndex} from './MushafIndex';
 import {useMushafAudio} from './useMushafAudio';
 import {MushafAudioControls} from './MushafAudioControls';
@@ -17,6 +18,7 @@ function Preview(){
  const [theme,H]=useState(()=>readMushafTheme(localStorage)),[themeNotice,TN]=useState('');
  function setTheme(next:MushafTheme){H(next);try{writeMushafTheme(localStorage,next);TN('')}catch{TN('تعذر حفظ المظهر على الجهاز')}}
  const start=useRef<{x:number;y:number}|null>(null);
+ const [downloads,D]=useState(false);
  const [modal,M]=useState<'verse'|'bookmarks'>(),[bookmarks,B]=useState(()=>readMushafBookmarks(localStorage));
  function toggle(key:string){if(!trackFor(key))return false;const next=bookmarks.includes(key)?bookmarks.filter(k=>k!==key):[...bookmarks,key];try{writeMushafBookmarks(localStorage,next);B(next);return true}catch{return false}}
  function chooseVerse(key:string){if(trackFor(key)){start.current=null;V(key);M('verse')}}
@@ -30,7 +32,7 @@ function Preview(){
  </section>
  <footer className="mushaf-preview-toolbar"><button disabled={page===1} onClick={()=>go(page-1)}>السابق</button><span>{selected?'الآية '+selected:'صفحة '+page}</span><button disabled={page===PAGE_COUNT} onClick={()=>go(page+1)}>التالي</button></footer>
  <MushafAudioControls engine={audio} page={page} selected={selected}/>
- {open&&<div className="mushaf-preview-overlay" onClick={()=>O(false)}><aside className="mushaf-preview-drawer" aria-label="التنقل بين الصفحات" onKeyDown={e=>{if(e.key==='Escape')O(false)}} onClick={e=>e.stopPropagation()}><button onClick={()=>O(false)}>إغلاق</button><button type="button" onClick={()=>{O(false);M('bookmarks')}}>العلامات المرجعية ({bookmarks.length})</button><fieldset className="mushaf-theme-picker"><legend>مظهر المصحف</legend><div>{themeOptions.map(t=><button key={t.id} type="button" aria-pressed={theme===t.id} onClick={()=>setTheme(t.id)}>{t.label}</button>)}</div>{themeNotice&&<p role="status">{themeNotice}</p>}</fieldset><h2>الانتقال إلى صفحة</h2><form onSubmit={e=>{e.preventDefault();const p=normalizePage(input);if(!pageNumber(p)){E('أدخل رقماً من 1 إلى 604');return}go(p);O(false)}}><label>رقم الصفحة<input autoFocus inputMode="numeric" value={input} onChange={e=>I(e.target.value)}/></label><button type="submit">انتقال</button>{error&&<p role="alert">{error}</p>}</form><MushafIndex page={page} onSelect={entry=>{go(entry.page);O(false)}}/></aside></div>}
+ {open&&<div className="mushaf-preview-overlay" onClick={()=>O(false)}><aside className="mushaf-preview-drawer" aria-label="التنقل بين الصفحات" onKeyDown={e=>{if(e.key==='Escape')O(false)}} onClick={e=>e.stopPropagation()}><button onClick={()=>O(false)}>إغلاق</button><button type="button" onClick={()=>{O(false);M('bookmarks')}}>العلامات المرجعية ({bookmarks.length})</button><button type="button" aria-expanded={downloads} onClick={()=>D(v=>!v)}>التنزيل دون إنترنت</button>{downloads&&<MushafDownloads page={page}/>}<fieldset className="mushaf-theme-picker"><legend>مظهر المصحف</legend><div>{themeOptions.map(t=><button key={t.id} type="button" aria-pressed={theme===t.id} onClick={()=>setTheme(t.id)}>{t.label}</button>)}</div>{themeNotice&&<p role="status">{themeNotice}</p>}</fieldset><h2>الانتقال إلى صفحة</h2><form onSubmit={e=>{e.preventDefault();const p=normalizePage(input);if(!pageNumber(p)){E('أدخل رقماً من 1 إلى 604');return}go(p);O(false)}}><label>رقم الصفحة<input autoFocus inputMode="numeric" value={input} onChange={e=>I(e.target.value)}/></label><button type="submit">انتقال</button>{error&&<p role="alert">{error}</p>}</form><MushafIndex page={page} onSelect={entry=>{go(entry.page);O(false)}}/></aside></div>}
  {modal==='verse'&&selected&&<VerseActions key={selected} verse={selected} saved={bookmarks.includes(selected)} onToggle={()=>toggle(selected)} onClose={()=>M(undefined)} onListen={()=>{audio.changeRepeat('none');audio.playVerse(selected,page);M(undefined)}} onRepeat={()=>{audio.changeRepeat('verse');audio.playVerse(selected,page);M(undefined)}}/>}
  {modal==='bookmarks'&&<BookmarkLibrary keys={bookmarks} onClose={()=>M(undefined)} onRemove={toggle} onOpen={key=>{const item=trackFor(key);if(item){go(item.page);V(key)}}}/>}
  </main>
