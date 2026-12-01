@@ -22,4 +22,4 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test qa/mushaf-repository.spec.ts qa/mushaf-preview.spec.ts
+      - run: npx playwright test qa/mushaf-repository.spec.ts qa/mushaf-preview.spec.ts qa/mushaf-shell.spec.ts
