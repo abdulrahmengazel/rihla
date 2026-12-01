@@ -12,7 +12,7 @@ function Preview(){
  const [page,P]=useState(savedPage),[open,O]=useState(false),[input,I]=useState(String(page)),[error,E]=useState(''),[selected,V]=useState<string>();
  const start=useRef<{x:number;y:number}|null>(null);
  function move(p:number){if(!pageNumber(p))return;P(p);I(String(p));V(undefined);E('');try{localStorage.setItem(storageKey,String(p))}catch{}}
- const audio=useMushafAudio(move);
+ const audio=useMushafAudio(p=>{if(p!==page)move(p)});
  function go(p:number){if(!pageNumber(p))return;audio.stop();move(p)}
  return <main className="mushaf-preview" onKeyDown={e=>{if(['INPUT','SELECT','BUTTON','TEXTAREA','SUMMARY'].includes((e.target as HTMLElement).tagName)||open)return;if(e.key==='ArrowRight')go(page+1);if(e.key==='ArrowLeft')go(page-1)}}>
  <header className="mushaf-preview-toolbar"><button aria-label="فتح التنقل" aria-expanded={open} onClick={()=>{I(String(page));O(true)}}>☰</button><strong>المصحف — معاينة</strong><span>{page} / {PAGE_COUNT}</span></header>

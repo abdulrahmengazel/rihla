@@ -81,17 +81,17 @@ test('audio player repeats, advances, retries and stops on manual navigation',as
  await page.addInitScript(()=>{
   const player:HTMLAudioElement[]=[];
   const w=window as typeof window&{testAudio:HTMLAudioElement[]};w.testAudio=player;
-  window.Audio=function(){const a=document.createElement('audio');Object.defineProperty(a,'play',{value:()=>{a.dispatchEvent(new Event('playing'));return Promise.resolve()}});Object.defineProperty(a,'pause',{value:()=>{a.dispatchEvent(new Event('pause'))}});Object.defineProperty(a,'load',{value:()=>{}});player.push(a);return a} as unknown as typeof Audio;
+  window.Audio=function(){const a=document.createElement('audio');let src='';Object.defineProperty(a,'src',{get:()=>src,set:(value:string)=>{src=value}});Object.defineProperty(a,'play',{value:()=>{a.dispatchEvent(new Event('playing'));return Promise.resolve()}});Object.defineProperty(a,'pause',{value:()=>{a.dispatchEvent(new Event('pause'))}});Object.defineProperty(a,'load',{value:()=>{}});player.push(a);return a} as unknown as typeof Audio;
  });
  await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/pages/**',r=>r.fulfill({status:503,body:''}));
- await page.route('https://everyayah.com/**',r=>r.abort());
- await page.goto('/mushaf-preview.html');
+  await page.goto('/mushaf-preview.html');
  await page.getByText('التلاوة · المنشاوي المعلم',{exact:true}).click();
  await page.getByRole('button',{name:'استماع للصفحة'}).click();
  const emit=(type:string)=>page.evaluate(t=>{const a=(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)!;a.dispatchEvent(new Event(t))},type);
  const current=()=>page.evaluate(()=>(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)?.src);
  await expect.poll(current).toContain('001001.mp3');
  await page.getByLabel('التكرار').selectOption('verse');await emit('ended');await expect.poll(current).toContain('001001.mp3');
+ await page.getByLabel('التكرار').selectOption('page');for(let i=0;i<7;i++)await emit('ended');await expect.poll(current).toContain('001001.mp3');
  await page.getByLabel('التكرار').selectOption('none');await emit('ended');await expect.poll(current).toContain('001002.mp3');
  await page.getByLabel('سرعة التلاوة').selectOption('0.75');await expect.poll(()=>page.evaluate(()=>(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)?.playbackRate)).toBe(.75);
  await page.getByRole('button',{name:'إيقاف مؤقت'}).click();await page.getByRole('button',{name:'استئناف التلاوة'}).click();
