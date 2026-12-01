@@ -3,6 +3,7 @@ import {mushafIndex,searchIndex,isIndexEntryOnPage} from '../src/quran/mushaf-in
 import {tracks,pageTracks,nextTrack,recitationUrl} from '../src/quran/mushaf-audio-data';
 import {readMushafBookmarks,writeMushafBookmarks,BOOKMARK_KEY} from '../src/quran/mushaf-bookmarks';
 import {tafsirUrl,validateTafsir} from '../src/quran/mushaf-tafsir';
+import {readMushafTheme,writeMushafTheme,THEME_KEY} from '../src/quran/mushaf-theme';
 import {fontUrl} from '../src/quran/mushaf-fonts';
 test.use({serviceWorkers:'block'});
 test('QCF4 font addresses follow source naming and reject unknown fonts',()=>{
@@ -138,4 +139,19 @@ test('long press opens verse options, validates tafsir, and bookmarks survive re
  await page.getByRole('button',{name:/البقرة · الآية 6 · صفحة 3/}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('[data-selected="true"]')).toHaveCount(15);
  await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'العلامات المرجعية (1)'}).click();await page.getByRole('button',{name:/حذف البقرة/}).click();
  await expect(page.getByText('لا توجد آيات محفوظة.')).toBeVisible();expect(await page.evaluate(key=>localStorage.getItem(key),BOOKMARK_KEY)).toBe('[]');
+});
+
+test('reader theme validates saved preference and falls back safely',()=>{
+ let value='bad';const storage={getItem:()=>value,setItem:(_key:string,next:string)=>{value=next}};
+ expect(readMushafTheme(storage)).toBe('system');writeMushafTheme(storage,'paper');expect(readMushafTheme(storage)).toBe('paper');
+});
+test('explicit theme persists and overrides operating system theme',async({page})=>{
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/**',r=>r.fulfill({status:503,body:''}));
+ await page.goto('/mushaf-preview.html');
+ const root=page.locator('.mushaf-preview');await expect(root).toHaveAttribute('data-theme','system');await expect(root).toHaveCSS('color','rgb(238, 230, 210)');
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'فاتح',exact:true}).click();await expect(root).toHaveCSS('color','rgb(36, 38, 34)');
+ await page.getByRole('button',{name:'ورقي',exact:true}).click();await expect(root).toHaveCSS('color','rgb(62, 48, 34)');
+ await page.reload();await expect(root).toHaveAttribute('data-theme','paper');expect(await page.evaluate(key=>localStorage.getItem(key),THEME_KEY)).toBe('paper');
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'داكن',exact:true}).click();await expect(root).toHaveCSS('color','rgb(238, 230, 210)');
 });
