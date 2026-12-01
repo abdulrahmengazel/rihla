@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {mushafIndex,searchIndex,isIndexEntryOnPage} from '../src/quran/mushaf-index';
+import {tracks,pageTracks,nextTrack,recitationUrl} from '../src/quran/mushaf-audio-data';
 import {fontUrl} from '../src/quran/mushaf-fonts';
 test.use({serviceWorkers:'block'});
 test('QCF4 font addresses follow source naming and reject unknown fonts',()=>{
@@ -66,4 +67,38 @@ test('index navigation works while page service is unavailable',async({page})=>{
  await expect(page.getByText('591 / 604',{exact:true})).toBeVisible();
  await page.reload();
  await expect(page.getByText('591 / 604',{exact:true})).toBeVisible();
+});
+
+test('recitation uses canonical verse order, exact filenames and bounded repeat',()=>{
+ expect(tracks).toHaveLength(6236);expect(new Set(tracks.map(t=>t.key)).size).toBe(6236);
+ expect(recitationUrl('2:255')).toBe('https://everyayah.com/data/Minshawy_Teacher_128kbps/002255.mp3');
+ expect(()=>recitationUrl('1:8')).toThrow();expect(()=>recitationUrl('114:7')).toThrow();
+ const last=pageTracks(1).at(-1)!;expect(last.key).toBe('1:7');
+ expect(nextTrack(last,'none')).toEqual(pageTracks(2)[0]);expect(nextTrack(last,'verse')).toEqual(last);expect(nextTrack(last,'page')).toEqual(pageTracks(1)[0]);
+ expect(nextTrack(tracks.at(-1)!,'none')).toBeUndefined();expect(pageTracks(604).at(-1)?.key).toBe('114:6');
+});
+test('audio player repeats, advances, retries and stops on manual navigation',async({page})=>{
+ await page.addInitScript(()=>{
+  const player:HTMLAudioElement[]=[];
+  const w=window as typeof window&{testAudio:HTMLAudioElement[]};w.testAudio=player;
+  window.Audio=function(){const a=document.createElement('audio');Object.defineProperty(a,'play',{value:()=>{a.dispatchEvent(new Event('playing'));return Promise.resolve()}});Object.defineProperty(a,'pause',{value:()=>{a.dispatchEvent(new Event('pause'))}});Object.defineProperty(a,'load',{value:()=>{}});player.push(a);return a} as unknown as typeof Audio;
+ });
+ await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/pages/**',r=>r.fulfill({status:503,body:''}));
+ await page.route('https://everyayah.com/**',r=>r.abort());
+ await page.goto('/mushaf-preview.html');
+ await page.getByText('التلاوة · المنشاوي المعلم',{exact:true}).click();
+ await page.getByRole('button',{name:'استماع للصفحة'}).click();
+ const emit=(type:string)=>page.evaluate(t=>{const a=(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)!;a.dispatchEvent(new Event(t))},type);
+ const current=()=>page.evaluate(()=>(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)?.src);
+ await expect.poll(current).toContain('001001.mp3');
+ await page.getByLabel('التكرار').selectOption('verse');await emit('ended');await expect.poll(current).toContain('001001.mp3');
+ await page.getByLabel('التكرار').selectOption('none');await emit('ended');await expect.poll(current).toContain('001002.mp3');
+ await page.getByLabel('سرعة التلاوة').selectOption('0.75');await expect.poll(()=>page.evaluate(()=>(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)?.playbackRate)).toBe(.75);
+ await page.getByRole('button',{name:'إيقاف مؤقت'}).click();await page.getByRole('button',{name:'استئناف التلاوة'}).click();
+ await emit('error');await page.getByRole('button',{name:'إعادة محاولة التلاوة'}).click();await expect.poll(current).toContain('001002.mp3');
+ for(let i=0;i<6;i++)await emit('ended');
+ await expect.poll(current).toContain('002001.mp3');
+ await expect(page.getByText('2 / 604',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'التالي',exact:true}).click();
+ await expect(page.getByRole('button',{name:'إيقاف التلاوة'})).toHaveCount(0);
 });
