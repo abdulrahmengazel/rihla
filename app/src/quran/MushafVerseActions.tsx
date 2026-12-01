@@ -7,7 +7,7 @@ function Sheet({title,onClose,children}:{title:string;onClose:()=>void;children:
  useEffect(()=>{const el=ref.current;if(el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[]);
  return <dialog ref={ref} className="mushaf-verse-dialog" aria-labelledby="mushaf-dialog-title" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)onClose()}}}><div className="mushaf-dialog-body"><header><h2 id="mushaf-dialog-title">{title}</h2><button type="button" autoFocus onClick={onClose}>إغلاق</button></header>{children}</div></dialog>
 }
-type TafsirState={status:'idle'|'loading'|'error'}|{status:'ready';text:string};
+type TafsirState={status:'idle'}|{status:'loading'}|{status:'error'}|{status:'ready';text:string};
 export function VerseActions({verse,saved,onToggle,onListen,onRepeat,onClose}:{verse:string;saved:boolean;onToggle:()=>boolean;onListen:()=>void;onRepeat:()=>void;onClose:()=>void}){
  const [show,T]=useState(false),[attempt,A]=useState(0),[state,S]=useState<TafsirState>({status:'idle'}),[notice,N]=useState('');
  useEffect(()=>{if(!show)return;const controller=new AbortController();S({status:'loading'});loadTafsir(verse,controller.signal).then(text=>{if(!controller.signal.aborted)S({status:'ready',text})},()=>{if(!controller.signal.aborted)S({status:'error'})});return()=>controller.abort()},[verse,show,attempt]);
