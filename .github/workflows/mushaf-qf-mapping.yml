@@ -1,0 +1,60 @@
+name: Audit official Quran Foundation glyph mapping
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Use approved production for full audit; prelive for sample pages"
+        type: choice
+        options: [prelive, production]
+        default: prelive
+  push:
+    branches: [mushaf-reader]
+    paths: ['app/qa/audit_qf_mapping.py', 'app/qa/test_qf_mapping.py', '.github/workflows/mushaf-qf-mapping.yml']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s app/qa -p test_qf_mapping.py
+  official:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/mushaf-reader'
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: hussainsajib/qpc-v4-mushaf-bundle
+          ref: f84ccb5688d5404748a0d38e6c53e09df4469ec9
+          path: tajweed-candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run read-only authenticated audit
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          QF_SCOPE: ${{ vars.QF_SCOPE || 'content.quran.read' }}
+          QF_ENV: ${{ inputs.environment }}
+        run: |
+          test -n "$QF_CLIENT_ID" && test -n "$QF_CLIENT_SECRET" || { echo "Configure Quran Foundation credentials in repository Actions secrets first."; exit 1; }
+          if [ "$QF_ENV" = prelive ]; then
+            mkdir -p audit
+            echo '[1,2,4,7,17,42]' > audit/pages.json
+          else
+            mkdir -p audit
+            python -c 'import json; print(json.dumps(list(range(1,605))))' > audit/pages.json
+          fi
+          python app/qa/audit_qf_mapping.py tajweed-candidate/data audit/pages.json audit/official-mapping-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-mapping-report
+          path: audit/official-mapping-report.json
+          retention-days: 7
