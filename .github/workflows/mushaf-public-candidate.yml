@@ -1,0 +1,29 @@
+name: Verify GitHub Pages release candidate
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/src/**'
+      - 'app/qa/public-reader.spec.ts'
+      - '.github/workflows/mushaf-public-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          VITE_QF_API_BASE: https://example.invalid
+      - run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
+      - run: npx playwright test qa/public-reader.spec.ts qa/quran-reader-navigation.spec.ts qa/quran-plan.spec.ts qa/adhkar.spec.ts qa/backup.spec.ts --trace=off
