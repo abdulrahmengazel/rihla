@@ -58,4 +58,5 @@ jobs:
           path: |
             audit/tajweed-report.json
             app/test-results/**/*.png
+            app/test-results/**/cdn-all-pages.json
           retention-days: 7
