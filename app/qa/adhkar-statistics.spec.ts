@@ -12,11 +12,11 @@ test('daily weekly and rolling monthly totals remain independent',()=>{
  ['rihla-v4-dhikr-'+shift(date,-30),JSON.stringify({'1':999})]
  ]);
  const storage={getItem:(k:string)=>map.get(k)??null} as Storage;
- expect(summarizeDhikr(storage,[date])).toEqual({completed:10,total:40,istighfar:150});
+ expect(summarizeDhikr(storage,[date])).toEqual({completed:10,total:48,istighfar:150});
  const week=Array.from({length:7},(_,i)=>shift(date,-i));
  const month=Array.from({length:30},(_,i)=>shift(date,-i));
- expect(summarizeDhikr(storage,week)).toEqual({completed:11,total:280,istighfar:200});
- expect(summarizeDhikr(storage,month)).toEqual({completed:11,total:1200,istighfar:200});
+ expect(summarizeDhikr(storage,week)).toEqual({completed:11,total:336,istighfar:200});
+ expect(summarizeDhikr(storage,month)).toEqual({completed:11,total:1440,istighfar:200});
  const breakdown=summarizeDhikrCategories(storage,month);
  expect(breakdown.find(c=>c.id==='morning')).toMatchObject({completed:8,total:240,completedDays:1});
  expect(breakdown.find(c=>c.id==='prayer0')?.completed).toBe(1);
@@ -33,3 +33,5 @@ test('invalid counters are ignored and current storage takes precedence',()=>{
  map.set('rihla-v4-dhikr-'+date,'invalid');
  expect(readDhikrCounts(storage,date)).toEqual({});
 });
+
+test('Dhuhr has twelve independent counters',()=>{const c=categories.find(c=>c.id==='prayer1')!;expect(c.title).toBe('أذكار صلاة الظهر');expect(c.indices).toHaveLength(12);expect(new Set(c.indices).size).toBe(12);expect(c.indices.reduce((n,i)=>n+adhkar[i].target,0)).toBe(110);});
