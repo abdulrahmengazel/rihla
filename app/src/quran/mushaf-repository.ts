@@ -1,7 +1,8 @@
 // Experimental QCF4 provider. Source: MohamadHajjRabee/quran-qcf4.
 // JSON: MIT; fonts are subject to separate terms. No font files are bundled.
+import {QCF4_REVISION,QCF4_REPOSITORY} from './mushaf-source';
 export const PAGE_COUNT=604;
-const base='https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/main';
+const base='https://raw.githubusercontent.com/'+QCF4_REPOSITORY+'/'+QCF4_REVISION;
 export type WordType='word'|'end'|'surah_header'|'bismillah'|'quarter';
 export type MushafWord={code:number;char:string;font:string;text:string;type:WordType;verse_key?:string;position?:number;sura?:number};
 export type MushafLine={line:number;words:MushafWord[]};
@@ -39,7 +40,7 @@ export function validatePage(value:unknown,expected:number):value is MushafPage{
 export const pageUrl=(page:number)=>{if(!pageNumber(page))throw new RangeError('Invalid Mushaf page');return base+'/pages/'+String(page).padStart(3,'0')+'.json'};
 export function requiredFonts(page:MushafPage){return [...new Set(page.lines.flatMap(l=>l.words.map(w=>w.font)))]}
 export function pageVerseKeys(page:MushafPage){return [...new Set(page.lines.flatMap(l=>l.words.flatMap(w=>w.verse_key?[w.verse_key]:[])))]}
-const cacheName='rihla-mushaf-qcf4-preview-v1';
+const cacheName='rihla-mushaf-qcf4-5130511027e7';
 // Cache validated JSON only. Never substitute a different page on failure.
 export async function loadMushafPage(page:number,fetcher:typeof fetch=fetch):Promise<MushafPage>{
  const url=pageUrl(page);

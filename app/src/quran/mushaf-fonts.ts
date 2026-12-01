@@ -1,5 +1,6 @@
 import {isFont,requiredFonts,type MushafPage} from './mushaf-repository';
-const base='https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@main/fonts-woff2/';
+import {QCF4_REVISION,QCF4_REPOSITORY} from './mushaf-source';
+const base='https://cdn.jsdelivr.net/gh/'+QCF4_REPOSITORY+'@'+QCF4_REVISION+'/fonts-woff2/';
 const loaded=new Map<string,Promise<void>>();
 export function fontUrl(name:string){if(!isFont(name))throw new Error('Unknown Mushaf font');return base+name+(name==='QCF4_QBSML'?'':'_W')+'.woff2'}
 export function loadMushafFont(name:string):Promise<void>{
