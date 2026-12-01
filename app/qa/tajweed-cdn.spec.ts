@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {TAJWEED_FONT_HASHES} from '../src/quran/mushaf-tajweed-source';
+import {acceptedTajweedHashes} from '../src/quran/mushaf-tajweed-source';
 import {TAJWEED_CDN} from '../src/quran/mushaf-tajweed';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -23,7 +23,7 @@ test('all 604 real CDN fonts pass browser CORS, integrity, decode and chromatic 
     status=response.status;if(!response.ok)throw Error('HTTP '+status);
     stage='hash';const bytes=await response.arrayBuffer(),prefix=new TextEncoder().encode('blob '+bytes.byteLength+'\0'),all=new Uint8Array(prefix.length+bytes.byteLength);all.set(prefix);all.set(new Uint8Array(bytes),prefix.length);
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',all)),x=>x.toString(16).padStart(2,'0')).join('');
-    if(hash!==item.hash)throw Error('Hash mismatch '+hash);
+    if(!item.hashes.includes(hash))throw Error('Hash mismatch '+hash);
     stage='decode';face=new FontFace('audit-color-'+item.n,bytes);await face.load();document.fonts.add(face);
     stage='pixels';const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;const ctx=canvas.getContext('2d',{willReadFrequently:true})!;ctx.font='40px audit-color-'+item.n;ctx.textBaseline='middle';ctx.fillStyle='#000';let color=false;
     for(const glyph of item.glyphs){ctx.clearRect(0,0,512,96);ctx.fillText(glyph,8,48);const pixels=ctx.getImageData(0,0,512,96).data;for(let i=0;i<pixels.length;i+=4){if(pixels[i+3]>80&&Math.max(pixels[i],pixels[i+1],pixels[i+2])-Math.min(pixels[i],pixels[i+1],pixels[i+2])>35){color=true;break}}if(color)break}

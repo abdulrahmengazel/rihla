@@ -9,6 +9,7 @@ on:
       - 'app/qa/tajweed-visual-research.spec.ts'
       - 'app/qa/tajweed-runtime.spec.ts'
       - 'app/qa/tajweed-cdn.spec.ts'
+      - 'app/qa/tajweed-glyph-revisions.spec.ts'
       - 'app/src/quran/mushaf-tajweed*.ts'
       - 'app/src/quran/MushafPageView.tsx'
       - 'app/src/quran/mushaf-preview.tsx'
@@ -47,7 +48,7 @@ jobs:
         working-directory: app
       - run: npx playwright install --with-deps chromium
         working-directory: app
-      - run: npx playwright test qa/tajweed-visual-research.spec.ts qa/tajweed-runtime.spec.ts qa/tajweed-cdn.spec.ts
+      - run: npx playwright test qa/tajweed-visual-research.spec.ts qa/tajweed-runtime.spec.ts qa/tajweed-cdn.spec.ts qa/tajweed-glyph-revisions.spec.ts
         working-directory: app
         env:
           MUSHAF_RESEARCH_ROOT: ${{ github.workspace }}
@@ -59,4 +60,5 @@ jobs:
             audit/tajweed-report.json
             app/test-results/**/*.png
             app/test-results/**/cdn-all-pages.json
+            app/test-results/**/glyph-revision-report.json
           retention-days: 7

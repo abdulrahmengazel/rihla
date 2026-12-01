@@ -1,4 +1,4 @@
-import {TAJWEED_REVISION,TAJWEED_FONT_HASHES,TAJWEED_WORDS_HASH,TAJWEED_MAP_HASH} from './mushaf-tajweed-source';
+import {TAJWEED_REVISION,acceptedTajweedHashes,TAJWEED_WORDS_HASH,TAJWEED_MAP_HASH} from './mushaf-tajweed-source';
 import {type MushafPage,type MushafLine,type MushafWord} from './mushaf-repository';
 const root='https://raw.githubusercontent.com/hussainsajib/qpc-v4-mushaf-bundle/'+TAJWEED_REVISION+'/data/';
 export const TAJWEED_CDN='https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/';
@@ -11,7 +11,7 @@ type Catalog=Map<number,Candidate[]>;
 function fail(message:string):never{throw Error('Tajweed research: '+message)}
 export async function gitBlobHash(bytes:ArrayBuffer){const head=new TextEncoder().encode('blob '+bytes.byteLength+'\0');const all=new Uint8Array(head.length+bytes.byteLength);all.set(head);all.set(new Uint8Array(bytes),head.length);return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',all)),x=>x.toString(16).padStart(2,'0')).join('')}
 class FontIntegrityError extends Error{}
-export async function verified(url:string,hash:string,signal?:AbortSignal){
+export async function verified(url:string,hash:string|readonly string[],signal?:AbortSignal){
  let last:unknown;
  for(let attempt=0;attempt<3;attempt++){
   signal?.throwIfAborted();
@@ -20,7 +20,7 @@ export async function verified(url:string,hash:string,signal?:AbortSignal){
    const r=await fetch(url,{cache:attempt===0?'default':'reload',signal:signal?AbortSignal.any([signal,timeout]):timeout});
    if(!r.ok){if(r.status<500&&r.status!==429&&r.status!==408)throw new FontIntegrityError('HTTP '+r.status);throw Error('HTTP '+r.status)}
    const bytes=await r.arrayBuffer();
-   if(await gitBlobHash(bytes)!==hash)throw new FontIntegrityError('Resource revision mismatch');
+   if(!(typeof hash==='string'?[hash]:hash).includes(await gitBlobHash(bytes)))throw new FontIntegrityError('Resource revision mismatch');
    return bytes;
   }catch(error){if(signal?.aborted||error instanceof FontIntegrityError)throw error;last=error;if(attempt<2)await new Promise(r=>setTimeout(r,350*(attempt+1)))}
  }
@@ -74,7 +74,7 @@ export async function loadColoredPage(page:MushafPage,signal?:AbortSignal):Promi
  const lines=reconcileColoredPage(page,rows);
  const existing=recent.get(page.page);if(existing){recent.delete(page.page);recent.set(page.page,existing);return {lines,face:existing}}
  // Only use the official documented CDN; refuse if its bytes differ from the font audited in research.
- const bytes=await verified(TAJWEED_CDN+'p'+page.page+'.woff2',TAJWEED_FONT_HASHES[page.page-1],signal);
+ const bytes=await verified(TAJWEED_CDN+'p'+page.page+'.woff2',acceptedTajweedHashes(page.page),signal);
  const face=new FontFace('rihla-tajweed-'+page.page,bytes);await face.load();if(face.status!=='loaded')fail('Font load failed');
  signal?.throwIfAborted();recent.set(page.page,face);if(recent.size>8)recent.delete(recent.keys().next().value!);
  return {lines,face};
