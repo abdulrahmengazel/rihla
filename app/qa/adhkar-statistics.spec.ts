@@ -12,11 +12,11 @@ test('daily weekly and rolling monthly totals remain independent',()=>{
  ['rihla-v4-dhikr-'+shift(date,-30),JSON.stringify({'1':999})]
  ]);
  const storage={getItem:(k:string)=>map.get(k)??null} as Storage;
- expect(summarizeDhikr(storage,[date])).toEqual({completed:19,total:92,istighfar:150});
+ expect(summarizeDhikr(storage,[date])).toEqual({completed:19,total:100,istighfar:150});
  const week=Array.from({length:7},(_,i)=>shift(date,-i));
  const month=Array.from({length:30},(_,i)=>shift(date,-i));
- expect(summarizeDhikr(storage,week)).toEqual({completed:20,total:644,istighfar:200});
- expect(summarizeDhikr(storage,month)).toEqual({completed:20,total:2760,istighfar:200});
+ expect(summarizeDhikr(storage,week)).toEqual({completed:20,total:700,istighfar:200});
+ expect(summarizeDhikr(storage,month)).toEqual({completed:20,total:3000,istighfar:200});
  const breakdown=summarizeDhikrCategories(storage,month);
  expect(breakdown.find(c=>c.id==='morning')).toMatchObject({completed:17,total:510,completedDays:1});
  expect(breakdown.find(c=>c.id==='prayer0')?.completed).toBe(1);
@@ -41,3 +41,5 @@ test('Fajr has fourteen independent counters and the two specific remembrances',
 for(const [id,title,length,repetitions] of [['prayer2','أذكار صلاة العصر',12,110],['prayer3','أذكار صلاة المغرب',13,120],['prayer4','أذكار صلاة العشاء',12,110]] as const)test(title+' has the approved independent counters',()=>{const c=categories.find(c=>c.id===id)!;expect(c.title).toBe(title);expect(c.indices).toHaveLength(length);expect(new Set(c.indices).size).toBe(length);expect(c.indices.reduce((n,i)=>n+adhkar[i].target,0)).toBe(repetitions);expect(c.indices.includes(25)).toBe(id==='prayer3');expect(c.indices.includes(26)).toBe(false);});
 
  test('Morning has seventeen independent counters',()=>{const c=categories.find(c=>c.id==='morning')!;expect(c.indices).toHaveLength(17);expect(new Set(c.indices).size).toBe(17);expect(c.indices.every(i=>!!adhkar[i])).toBe(true);expect(c.indices.map(i=>countKey(c.id,i))).toContain('morning-34');});
+
+for(const [id,length] of [['evening',15],['daily',5]] as const)test(id+' counters have the approved targets',()=>{const c=categories.find(c=>c.id===id)!;expect(c.indices).toHaveLength(length);expect(new Set(c.indices).size).toBe(length);expect(c.indices.every(i=>!!adhkar[i])).toBe(true);if(id==='daily')expect(c.indices.map(i=>adhkar[i].target)).toEqual([100,100,100,100,100]);});
