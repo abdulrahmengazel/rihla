@@ -11,7 +11,16 @@ test('official source renders previously mismatched pages with live credentials 
  await page.route('https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@'+QCF4_REVISION+'/fonts-woff2/**',r=>r.fulfill({path:resolve(root,'fonts-woff2',new URL(r.request().url()).pathname.split('/').at(-1)!),contentType:'font/woff2',headers:{'access-control-allow-origin':'*'}}));
  // Test harness is server side. Do not expose credentials or persist live response artifacts.
  await page.route('**/api/mushaf/*',async r=>{const n=Number(new URL(r.request().url()).pathname.split('/').at(-1));try{await r.fulfill({json:await c.page(n)})}catch{await r.fulfill({status:502,json:{error:'Official unavailable'}})}});
- for(const n of [1,2,4,7,27,42,177,254,451,604]){
+ // Force a stale CDN response on page 11 and exercise the same-origin fallback.
+ let fallbackUsed=false;
+ await page.route('https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p11.woff2?*',r=>r.fulfill({body:'stale-font',contentType:'font/woff2',headers:{'access-control-allow-origin':'*'}}));
+ await page.route('**/api/mushaf-font/11?*',async r=>{
+  fallbackUsed=true;
+  const revision=new URL(r.request().url()).searchParams.get('rev');
+  const response=await page.request.get('https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p11.woff2?rihla_rev='+revision);
+  await r.fulfill({status:response.status(),body:await response.body(),contentType:'font/woff2'});
+ });
+ for(const n of [1,2,4,7,11,27,42,177,254,451,604]){
   await page.addInitScript(n=>localStorage.setItem('rihla-mushaf-preview-page',String(n)),n);
   await page.goto('/mushaf-preview.html?source=qf');
   // page navigation via drawer is deterministic even if an earlier init script set another value.
@@ -26,6 +35,6 @@ test('official source renders previously mismatched pages with live credentials 
    for(const g of glyphs){ctx.clearRect(0,0,600,120);ctx.font='32px '+getComputedStyle(g).fontFamily;ctx.fillText(g.textContent??'',10,60);const data=ctx.getImageData(0,0,600,120).data;for(let i=0;i<data.length;i+=4){if(data[i+3]>80&&Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2])>35){chromatic=true;break}}if(chromatic)break}
    return {count:glyphs.length,chromatic};
   });
-  expect(stats.count).toBeGreaterThan(0);expect(stats.chromatic).toBeTruthy();console.log('OFFICIAL_RENDER '+n+' OK');
+  expect(stats.count).toBeGreaterThan(0);expect(stats.chromatic).toBeTruthy();if(n===11)expect(fallbackUsed).toBeTruthy();console.log('OFFICIAL_RENDER '+n+' OK');
  }
 });
