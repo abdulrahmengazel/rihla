@@ -5,6 +5,8 @@ on:
     paths:
       - 'app/qa/audit-tajweed-candidate.py'
       - '.github/workflows/mushaf-tajweed-research.yml'
+      - 'app/qa/build-tajweed-visual-fixtures.py'
+      - 'app/qa/tajweed-visual-research.spec.ts'
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,9 +32,25 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install 'fonttools[woff]==4.59.2'
       - run: python app/qa/audit-tajweed-candidate.py qcf4-audit tajweed-candidate audit/tajweed-report.json
+      - run: python app/qa/build-tajweed-visual-fixtures.py qcf4-audit tajweed-candidate audit/visual-fixtures.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npx playwright test qa/tajweed-visual-research.spec.ts
+        working-directory: app
+        env:
+          MUSHAF_RESEARCH_ROOT: ${{ github.workspace }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tajweed-compatibility-research
-          path: audit/tajweed-report.json
+          path: |
+            audit/tajweed-report.json
+            app/test-results/**/*.png
           retention-days: 7

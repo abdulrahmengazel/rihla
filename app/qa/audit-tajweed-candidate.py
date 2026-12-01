@@ -25,7 +25,7 @@ SAJDA_KEYS = frozenset(("7:206", "13:15", "16:50", "17:109", "19:58",
 MERGED_KEY = "37:130"
 
 
-def reconcile_page(source, candidate_ids, by_id, by_mapping, cmap):
+def reconcile_page(source, candidate_ids, by_id, by_mapping, cmap, rendered=None):
     """Compare explicit groups, retaining every original token and line.
     A successful match is only a structural hypothesis, not Tajweed approval.
     """
@@ -88,6 +88,12 @@ def reconcile_page(source, candidate_ids, by_id, by_mapping, cmap):
                            "source_lines": [ln for ln, _ in consumed],
                            "candidate_id": int(row["id"]), "codepoint_count": len(codes),
                            "crosses_line": len({ln for ln, _ in consumed}) > 1})
+        if rendered is not None:
+            if len({ln for ln, _ in consumed}) != 1:
+                errors.append(f"{loc}: candidate group spans source lines")
+            rendered.append({"line": line, "kind": kind,
+                             "source_ids": [f"{w['verse_key']}:{w['position']}" for _, w in consumed],
+                             "candidate_id": int(row["id"]), "codes": codes})
         used.append(int(row["id"]))
         i += span
         j += 1
