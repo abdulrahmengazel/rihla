@@ -3,7 +3,8 @@ import {adhkar} from './adhkar';
 const prayerOpening=[17,18,19,20];
 const prayerEnding=[2,3,4,5,21,22,23,24];
 const fullPrayer=[...prayerOpening,...prayerEnding];
-export const categories=[{id:'morning',title:'أذكار الصباح',indices:[11,12,13,14,6,9,10,0]},{id:'evening',title:'أذكار المساء',indices:[11,12,13,15,6,9,10,16,0]},{id:'daily',title:'الأذكار اليومية',indices:[1,7,8]},...['الفجر','الظهر','العصر','المغرب','العشاء'].map((name,i)=>({id:'prayer'+i,title:i<=1?'أذكار صلاة '+name:'أذكار بعد '+name,indices:i===0?[...prayerOpening,25,26,...prayerEnding]:i===1?fullPrayer:[2,3,4,5]}))];
+const prayerExtras:Record<number,number[]>={0:[25,26],3:[25]};
+export const categories=[{id:'morning',title:'أذكار الصباح',indices:[11,12,13,14,6,9,10,0]},{id:'evening',title:'أذكار المساء',indices:[11,12,13,15,6,9,10,16,0]},{id:'daily',title:'الأذكار اليومية',indices:[1,7,8]},...['الفجر','الظهر','العصر','المغرب','العشاء'].map((name,i)=>({id:'prayer'+i,title:i===2?'أذكار بعد '+name:'أذكار صلاة '+name,indices:i===2?[2,3,4,5]:prayerExtras[i]?[...prayerOpening,...prayerExtras[i],...prayerEnding]:fullPrayer}))];
 export const countKey=(id:string,i:number)=>id==='daily'?String(i):id+'-'+i;
 export function completedCount(c:typeof categories[number],counts:Record<string,number>){return c.indices.filter(i=>Number.isFinite(counts[countKey(c.id,i)])&&counts[countKey(c.id,i)]>=adhkar[i].target).length}
 export function habitProgress(counts:Record<string,number>,changedKey?:string){const values:Record<string,number>={};for(const c of categories.filter(c=>c.id==='morning'||c.id==='evening')){if(c.indices.some(i=>changedKey===undefined?Object.prototype.hasOwnProperty.call(counts,countKey(c.id,i)):countKey(c.id,i)===changedKey))values[c.id==='morning'?'w5':'w6']=Number(completedCount(c,counts)===c.indices.length)}if((changedKey===undefined||changedKey==='1')&&Number.isFinite(counts['1'])&&counts['1']>=0)values.ist=counts['1'];return values}
