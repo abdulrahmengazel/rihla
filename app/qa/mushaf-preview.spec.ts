@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {mushafIndex,searchIndex,isIndexEntryOnPage} from '../src/quran/mushaf-index';
 import {tracks,pageTracks,nextTrack,recitationUrl} from '../src/quran/mushaf-audio-data';
+import {readMushafBookmarks,writeMushafBookmarks,BOOKMARK_KEY} from '../src/quran/mushaf-bookmarks';
+import {tafsirUrl,validateTafsir} from '../src/quran/mushaf-tafsir';
 import {fontUrl} from '../src/quran/mushaf-fonts';
 test.use({serviceWorkers:'block'});
 test('QCF4 font addresses follow source naming and reject unknown fonts',()=>{
@@ -101,4 +103,39 @@ test('audio player repeats, advances, retries and stops on manual navigation',as
  await expect(page.getByText('2 / 604',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'التالي',exact:true}).click();
  await expect(page.getByRole('button',{name:'إيقاف التلاوة'})).toHaveCount(0);
+});
+
+test('tafsir and bookmark data reject unknown verses and wrong editions',()=>{
+ const data={code:200,data:{surah:{number:2},numberInSurah:6,edition:{identifier:'ar.muyassar'},text:'test fixture'}};
+ expect(tafsirUrl('2:6')).toBe('https://api.alquran.cloud/v1/ayah/2:6/ar.muyassar');
+ expect(()=>tafsirUrl('1:8')).toThrow();expect(validateTafsir(data,'2:6')).toBe('test fixture');
+ expect(()=>validateTafsir(data,'2:7')).toThrow();
+ expect(()=>validateTafsir({...data,data:{...data.data,edition:{identifier:'other'}}},'2:6')).toThrow();
+ let value='["2:6","2:6","1:8",null]';
+ const storage={getItem:()=>value,setItem:(_key:string,next:string)=>{value=next}};
+ expect(readMushafBookmarks(storage)).toEqual(['2:6']);writeMushafBookmarks(storage,['2:6','1:1']);expect(readMushafBookmarks(storage)).toEqual(['2:6','1:1']);expect(()=>writeMushafBookmarks(storage,['1:8'])).toThrow();
+});
+test('long press opens verse options, validates tafsir, and bookmarks survive reload',async({page})=>{
+ await page.addInitScript(()=>{localStorage.setItem('rihla-mushaf-preview-page','3');window.FontFace=class{status='loaded';load(){return Promise.resolve(this)}} as unknown as typeof FontFace;Object.defineProperty(document.fonts,'add',{value:()=>document.fonts})});
+ const data={page:3,font:'QCF4_Hafs_01',surahs:[{id:2,name:'fixture',name_arabic:'fixture',verse_start:6,verse_end:6}],lines:Array.from({length:15},(_,i)=>({line:i+1,words:[{code:0xf100+i,char:String.fromCodePoint(0xf100+i),font:'QCF4_Hafs_01',text:'fixture',type:i===14?'end':'word',verse_key:'2:6',position:i+1}]}))};
+ await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/pages/**',r=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}));
+ await page.route('https://cdn.jsdelivr.net/gh/MohamadHajjRabee/quran-qcf4@5130511027e769f0a8f4eeb7f00f46bde3788d60/fonts-woff2/**',r=>r.fulfill({body:'fixture',headers:{'access-control-allow-origin':'*'}}));
+ let requests=0;
+ await page.route('https://api.alquran.cloud/v1/ayah/2:6/ar.muyassar',r=>r.fulfill({json:{code:200,data:{surah:{number:2},numberInSurah:++requests===1?7:6,edition:{identifier:'ar.muyassar'},text:'fixture tafsir'}},headers:{'access-control-allow-origin':'*'}}));
+ await page.goto('/mushaf-preview.html');
+ const glyph=page.locator('[data-verse="2:6"]').first();await expect(glyph).toBeVisible();
+ await glyph.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,button:0,clientX:10,clientY:10});
+ await glyph.dispatchEvent('pointermove',{pointerId:1,isPrimary:true,clientX:50,clientY:10});
+ await page.waitForTimeout(550);await expect(page.getByRole('dialog')).toHaveCount(0);
+ await glyph.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,button:0,clientX:10,clientY:10});
+ await expect(page.getByRole('dialog')).toBeVisible();await glyph.dispatchEvent('pointerup',{pointerId:1,isPrimary:true});
+ await page.getByRole('button',{name:'التفسير الميسر',exact:true}).click();await expect(page.getByRole('alert')).toContainText('تعذر تحميل التفسير الصحيح');
+ await page.getByRole('button',{name:'إعادة محاولة التفسير'}).click();await expect(page.getByText('fixture tafsir')).toBeVisible();
+ await page.getByRole('button',{name:'حفظ علامة مرجعية'}).click();await expect(page.getByRole('button',{name:'إزالة العلامة المرجعية'})).toBeVisible();
+ await page.getByRole('button',{name:'إغلاق',exact:true}).click();await page.reload();
+ await expect(page.locator('[data-bookmarked="true"]')).toHaveCount(15);
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'العلامات المرجعية (1)'}).click();
+ await page.getByRole('button',{name:/البقرة · الآية 6 · صفحة 3/}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('[data-selected="true"]')).toHaveCount(15);
+ await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'العلامات المرجعية (1)'}).click();await page.getByRole('button',{name:/حذف البقرة/}).click();
+ await expect(page.getByText('لا توجد آيات محفوظة.')).toBeVisible();expect(await page.evaluate(key=>localStorage.getItem(key),BOOKMARK_KEY)).toBe('[]');
 });

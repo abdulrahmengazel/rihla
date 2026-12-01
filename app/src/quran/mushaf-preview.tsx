@@ -4,6 +4,9 @@ import {MushafPageView} from './MushafPageView';
 import {MushafIndex} from './MushafIndex';
 import {useMushafAudio} from './useMushafAudio';
 import {MushafAudioControls} from './MushafAudioControls';
+import {VerseActions,BookmarkLibrary} from './MushafVerseActions';
+import {readMushafBookmarks,writeMushafBookmarks} from './mushaf-bookmarks';
+import {trackFor} from './mushaf-audio-data';
 import {PAGE_COUNT,pageNumber} from './mushaf-repository';
 const storageKey='rihla-mushaf-preview-page';
 function savedPage(){try{const p=Number(localStorage.getItem(storageKey));return pageNumber(p)?p:1}catch{return 1}}
@@ -11,17 +14,22 @@ function normalizePage(value:string){return Number(value.trim().replace(/[٠-٩]
 function Preview(){
  const [page,P]=useState(savedPage),[open,O]=useState(false),[input,I]=useState(String(page)),[error,E]=useState(''),[selected,V]=useState<string>();
  const start=useRef<{x:number;y:number}|null>(null);
- function move(p:number){if(!pageNumber(p))return;P(p);I(String(p));V(undefined);E('');try{localStorage.setItem(storageKey,String(p))}catch{}}
+ const [modal,M]=useState<'verse'|'bookmarks'>(),[bookmarks,B]=useState(()=>readMushafBookmarks(localStorage));
+ function toggle(key:string){if(!trackFor(key))return false;const next=bookmarks.includes(key)?bookmarks.filter(k=>k!==key):[...bookmarks,key];try{writeMushafBookmarks(localStorage,next);B(next);return true}catch{return false}}
+ function chooseVerse(key:string){if(trackFor(key)){start.current=null;V(key);M('verse')}}
+ function move(p:number){if(!pageNumber(p))return;P(p);I(String(p));V(undefined);M(undefined);E('');try{localStorage.setItem(storageKey,String(p))}catch{}}
  const audio=useMushafAudio(p=>{if(p!==page)move(p)});
  function go(p:number){if(!pageNumber(p))return;audio.stop();move(p)}
- return <main className="mushaf-preview" onKeyDown={e=>{if(['INPUT','SELECT','BUTTON','TEXTAREA','SUMMARY'].includes((e.target as HTMLElement).tagName)||open)return;if(e.key==='ArrowRight')go(page+1);if(e.key==='ArrowLeft')go(page-1)}}>
+ return <main className="mushaf-preview" onKeyDown={e=>{if(['INPUT','SELECT','BUTTON','TEXTAREA','SUMMARY'].includes((e.target as HTMLElement).tagName)||open||modal)return;if(e.key==='ArrowRight')go(page+1);if(e.key==='ArrowLeft')go(page-1)}}>
  <header className="mushaf-preview-toolbar"><button aria-label="فتح التنقل" aria-expanded={open} onClick={()=>{I(String(page));O(true)}}>☰</button><strong>المصحف — معاينة</strong><span>{page} / {PAGE_COUNT}</span></header>
  <section className="mushaf-preview-reading" onTouchStart={e=>{const t=e.changedTouches[0];start.current={x:t.clientX,y:t.clientY}}} onTouchCancel={()=>start.current=null} onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)go(page+(dx>0?1:-1))}}>
- <MushafPageView page={page} selected={selected} playing={audio.track?.key} onVerse={V}/>
+ <MushafPageView page={page} selected={selected} playing={audio.track?.key} onVerse={chooseVerse} bookmarks={bookmarks}/>
  </section>
  <footer className="mushaf-preview-toolbar"><button disabled={page===1} onClick={()=>go(page-1)}>السابق</button><span>{selected?'الآية '+selected:'صفحة '+page}</span><button disabled={page===PAGE_COUNT} onClick={()=>go(page+1)}>التالي</button></footer>
  <MushafAudioControls engine={audio} page={page} selected={selected}/>
- {open&&<div className="mushaf-preview-overlay" onClick={()=>O(false)}><aside className="mushaf-preview-drawer" aria-label="التنقل بين الصفحات" onKeyDown={e=>{if(e.key==='Escape')O(false)}} onClick={e=>e.stopPropagation()}><button onClick={()=>O(false)}>إغلاق</button><h2>الانتقال إلى صفحة</h2><form onSubmit={e=>{e.preventDefault();const p=normalizePage(input);if(!pageNumber(p)){E('أدخل رقماً من 1 إلى 604');return}go(p);O(false)}}><label>رقم الصفحة<input autoFocus inputMode="numeric" value={input} onChange={e=>I(e.target.value)}/></label><button type="submit">انتقال</button>{error&&<p role="alert">{error}</p>}</form><MushafIndex page={page} onSelect={entry=>{go(entry.page);O(false)}}/></aside></div>}
+ {open&&<div className="mushaf-preview-overlay" onClick={()=>O(false)}><aside className="mushaf-preview-drawer" aria-label="التنقل بين الصفحات" onKeyDown={e=>{if(e.key==='Escape')O(false)}} onClick={e=>e.stopPropagation()}><button onClick={()=>O(false)}>إغلاق</button><button type="button" onClick={()=>{O(false);M('bookmarks')}}>العلامات المرجعية ({bookmarks.length})</button><h2>الانتقال إلى صفحة</h2><form onSubmit={e=>{e.preventDefault();const p=normalizePage(input);if(!pageNumber(p)){E('أدخل رقماً من 1 إلى 604');return}go(p);O(false)}}><label>رقم الصفحة<input autoFocus inputMode="numeric" value={input} onChange={e=>I(e.target.value)}/></label><button type="submit">انتقال</button>{error&&<p role="alert">{error}</p>}</form><MushafIndex page={page} onSelect={entry=>{go(entry.page);O(false)}}/></aside></div>}
+ {modal==='verse'&&selected&&<VerseActions key={selected} verse={selected} saved={bookmarks.includes(selected)} onToggle={()=>toggle(selected)} onClose={()=>M(undefined)} onListen={()=>{audio.changeRepeat('none');audio.playVerse(selected,page);M(undefined)}} onRepeat={()=>{audio.changeRepeat('verse');audio.playVerse(selected,page);M(undefined)}}/>}
+ {modal==='bookmarks'&&<BookmarkLibrary keys={bookmarks} onClose={()=>M(undefined)} onRemove={toggle} onOpen={key=>{const item=trackFor(key);if(item){go(item.page);V(key)}}}/>}
  </main>
 }
 createRoot(document.getElementById('root')!).render(<Preview/>);
