@@ -26,4 +26,6 @@ jobs:
           VITE_QF_API_BASE: https://example.invalid
       - run: npx playwright install --with-deps chromium
         timeout-minutes: 5
-      - run: npx playwright test qa/public-reader.spec.ts qa/quran-reader-navigation.spec.ts qa/quran-plan.spec.ts qa/adhkar.spec.ts qa/backup.spec.ts --trace=off
+      - env:
+          QF_PUBLIC_CANDIDATE: '1'
+        run: npx playwright test qa/public-reader.spec.ts qa/quran-reader-navigation.spec.ts qa/quran-plan.spec.ts qa/adhkar.spec.ts qa/backup.spec.ts --trace=off
