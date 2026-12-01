@@ -7,3 +7,15 @@
 .mushaf-glyph[data-selected="true"]{background:#cde8d3}
 .mushaf-message{min-height:14rem;display:grid;place-content:center;text-align:center;gap:12px;padding:16px}
 @media(prefers-color-scheme:dark){.mushaf-sheet{background:#25251e;color:#eee6d2;border-color:#555044}.mushaf-glyph[data-selected="true"]{background:#375c45}}
+
+body:has(.mushaf-preview){margin:0;background:#eee9dc;color:#27251f;font-family:system-ui,sans-serif}
+.mushaf-preview{min-height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:820px;margin:auto}
+.mushaf-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:4px 12px}
+.mushaf-preview button{font:inherit;min-width:44px;min-height:44px;border:1px solid #b7ad98;border-radius:12px;background:transparent;color:inherit;padding:6px 12px;cursor:pointer}
+.mushaf-preview button:disabled{opacity:.45;cursor:default}
+.mushaf-preview-reading{display:grid;place-items:center;min-width:0;min-height:0;padding:4px;touch-action:pan-y pinch-zoom}
+.mushaf-preview-overlay{position:fixed;inset:0;background:#0007;z-index:10;display:flex;justify-content:flex-start}
+.mushaf-preview-drawer{background:#fffdf4;color:#29241a;width:min(85vw,340px);height:100%;padding:20px;box-sizing:border-box;overflow:auto}
+.mushaf-preview-drawer form,.mushaf-preview-drawer label{display:grid;gap:8px}
+.mushaf-preview-drawer input{font:inherit;min-height:44px;padding-inline:8px;box-sizing:border-box;width:100%}
+@media(prefers-color-scheme:dark){body:has(.mushaf-preview){background:#191b17;color:#eae5d6}.mushaf-preview-drawer{background:#25251e;color:#eee6d2}}
