@@ -1,0 +1,21 @@
+import {useRef,useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {MushafPageView} from './MushafPageView';
+import {PAGE_COUNT,pageNumber} from './mushaf-repository';
+const storageKey='rihla-mushaf-preview-page';
+function savedPage(){try{const p=Number(localStorage.getItem(storageKey));return pageNumber(p)?p:1}catch{return 1}}
+function normalizePage(value:string){return Number(value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0)))}
+function Preview(){
+ const [page,P]=useState(savedPage),[open,O]=useState(false),[input,I]=useState(String(page)),[error,E]=useState(''),[selected,V]=useState<string>();
+ const start=useRef<{x:number;y:number}|null>(null);
+ function go(p:number){if(!pageNumber(p))return;P(p);I(String(p));V(undefined);E('');try{localStorage.setItem(storageKey,String(p))}catch{}}
+ return <main className="mushaf-preview" onKeyDown={e=>{if((e.target as HTMLElement).tagName==='INPUT'||open)return;if(e.key==='ArrowRight')go(page+1);if(e.key==='ArrowLeft')go(page-1)}}>
+ <header className="mushaf-preview-toolbar"><button aria-label="فتح التنقل" aria-expanded={open} onClick={()=>{I(String(page));O(true)}}>☰</button><strong>المصحف — معاينة</strong><span>{page} / {PAGE_COUNT}</span></header>
+ <section className="mushaf-preview-reading" onTouchStart={e=>{const t=e.changedTouches[0];start.current={x:t.clientX,y:t.clientY}}} onTouchCancel={()=>start.current=null} onTouchEnd={e=>{const p=start.current;start.current=null;if(!p)return;const t=e.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)go(page+(dx>0?1:-1))}}>
+ <MushafPageView page={page} selected={selected} onVerse={V}/>
+ </section>
+ <footer className="mushaf-preview-toolbar"><button disabled={page===1} onClick={()=>go(page-1)}>السابق</button><span>{selected?'الآية '+selected:'صفحة '+page}</span><button disabled={page===PAGE_COUNT} onClick={()=>go(page+1)}>التالي</button></footer>
+ {open&&<div className="mushaf-preview-overlay" onClick={()=>O(false)}><aside className="mushaf-preview-drawer" aria-label="التنقل بين الصفحات" onClick={e=>e.stopPropagation()}><button onClick={()=>O(false)}>إغلاق</button><h2>الانتقال إلى صفحة</h2><form onSubmit={e=>{e.preventDefault();const p=normalizePage(input);if(!pageNumber(p)){E('أدخل رقماً من 1 إلى 604');return}go(p);O(false)}}><label>رقم الصفحة<input autoFocus inputMode="numeric" value={input} onChange={e=>I(e.target.value)}/></label><button type="submit">انتقال</button>{error&&<p role="alert">{error}</p>}</form><p>معاينة تجريبية — فهرس السور قيد التطوير.</p></aside></div>}
+ </main>
+}
+createRoot(document.getElementById('root')!).render(<Preview/>);
