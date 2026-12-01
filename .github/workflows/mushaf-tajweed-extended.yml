@@ -1,0 +1,51 @@
+name: Validate additional visually equivalent Tajweed fonts
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/qa/tajweed-extended-glyphs.spec.ts'
+      - 'app/qa/tajweed-visual-equivalent-candidates.json'
+      - '.github/workflows/mushaf-tajweed-extended.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MohamadHajjRabee/quran-qcf4
+          ref: 5130511027e769f0a8f4eeb7f00f46bde3788d60
+          path: qcf4-audit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: hussainsajib/qpc-v4-mushaf-bundle
+          ref: f84ccb5688d5404748a0d38e6c53e09df4469ec9
+          path: tajweed-candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+        working-directory: app
+      - run: npx playwright test qa/tajweed-extended-glyphs.spec.ts --browser=${{ matrix.browser }}
+        working-directory: app
+        env:
+          MUSHAF_RESEARCH_ROOT: ${{ github.workspace }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extended-glyph-report-${{ matrix.browser }}
+          path: app/test-results/**/extended-glyph-report.json
+          retention-days: 7
