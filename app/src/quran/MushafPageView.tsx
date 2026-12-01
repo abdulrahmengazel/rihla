@@ -14,7 +14,7 @@ function Line({line,onVerse,selected}:{line:MushafLine;onVerse?:(key:string)=>vo
  {line.words.map((word,i)=><span key={i} className="mushaf-glyph" data-verse={word.verse_key} data-selected={!!selected&&selected===word.verse_key} style={{fontFamily:word.font}} aria-label={word.type==='end'?'نهاية الآية '+word.verse_key:word.text} onContextMenu={word.verse_key&&onVerse?e=>{e.preventDefault();onVerse(word.verse_key!)}:undefined}>{word.char}</span>)}
  </div></div>
 }
-type LoadState={page:number;status:'loading'|'error'}|{page:number;status:'ready';data:MushafPage};
+type LoadState={page:number;status:'loading'}|{page:number;status:'error'}|{page:number;status:'ready';data:MushafPage};
 export function MushafPageView({page,onVerse,selected}:{page:number;onVerse?:(key:string)=>void;selected?:string}){
  const [attempt,R]=useState(0),[state,S]=useState<LoadState>({page,status:'loading'});
  useEffect(()=>{let current=true;S({page,status:'loading'});(async()=>{try{const data=await loadMushafPage(page);await loadPageFonts(data);if(current)S({page,status:'ready',data})}catch{if(current)S({page,status:'error'})}})();return()=>{current=false}},[page,attempt]);
