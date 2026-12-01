@@ -16,6 +16,88 @@ def rows(path):
         return list(csv.DictReader(handle))
 
 
+
+# Explicit exceptions observed in the pinned inputs. Never infer a rule from a
+# positional mismatch or apply an offset to another verse.
+SAJDA_KEYS = frozenset(("7:206", "13:15", "16:50", "17:109", "19:58",
+                        "22:18", "22:77", "25:60", "27:26", "32:15",
+                        "38:24", "41:38", "53:62", "84:21", "96:19"))
+MERGED_KEY = "37:130"
+
+
+def reconcile_page(source, candidate_ids, by_id, by_mapping, cmap):
+    """Compare explicit groups, retaining every original token and line.
+    A successful match is only a structural hypothesis, not Tajweed approval.
+    """
+    original = [(line["line"], w) for line in source["lines"] for w in line["words"]
+                if w["type"] in ("word", "end")]
+    candidate = [by_id[i] for i in candidate_ids]
+    i = j = 0
+    groups = []
+    errors = []
+    used = []
+    page = source["page"]
+    while i < len(original) and j < len(candidate):
+        line, word = original[i]
+        row = candidate[j]
+        key = word["verse_key"]
+        loc = f"{key}:{word['position']}"
+        kind = "ordinary"
+        span = 1
+        # Source has a separate sajda marker after the last lexical word;
+        # candidate attaches U+06E9 to that word. Preserve both source IDs.
+        if (key in SAJDA_KEYS and word["type"] == "word" and word["text"] != "#1969"
+                and i + 1 < len(original)
+                and original[i + 1][1]["verse_key"] == key
+                and original[i + 1][1]["text"] == "#1969"):
+            span = 2
+            kind = "sajda"
+            if row["location"] != loc or not row["text"].rstrip().endswith("۩"):
+                errors.append(f"{loc}: expected attached sajda marker")
+        elif key == MERGED_KEY and word["position"] == 3:
+            span = 2
+            kind = "merged"
+            if (i + 1 >= len(original) or word["text"] != "إِلْ"
+                    or original[i + 1][1]["verse_key"] != key
+                    or original[i + 1][1]["text"] != "يَاسِينَ"
+                    or row["location"] != loc
+                    or row["text"] != "إِلۡ يَاسِينَ"):
+                errors.append(f"{loc}: unexpected lexical grouping")
+        elif word["type"] == "end":
+            try:
+                number = int(row["text"].strip())
+            except ValueError:
+                number = None
+            offset = 1 if key in SAJDA_KEYS or key == MERGED_KEY else 0
+            expected = f"{key}:{word['position'] - offset}"
+            if row["location"] != expected or number != int(key.split(":")[1]):
+                errors.append(f"{loc}: incorrect end marker identity or number")
+        elif row["location"] != loc or word["text"] == "#1969":
+            errors.append(f"{loc}: unexpected identity or separate marker")
+
+        consumed = original[i:i + span]
+        if len(consumed) != span or any(w["verse_key"] != key for _, w in consumed):
+            errors.append(f"{loc}: invalid group boundary")
+        mapping = by_mapping[int(row["id"])]
+        codes = [int(c) for c in mapping["code"].split()]
+        if int(mapping["page_number"]) != page or not codes or any(c not in cmap for c in codes):
+            errors.append(f"{loc}: invalid candidate glyph mapping")
+        if span > 1:
+            groups.append({"verse": key, "kind": kind, "page": page,
+                           "source_positions": [w["position"] for _, w in consumed],
+                           "source_lines": [ln for ln, _ in consumed],
+                           "candidate_id": int(row["id"]), "codepoint_count": len(codes),
+                           "crosses_line": len({ln for ln, _ in consumed}) > 1})
+        used.append(int(row["id"]))
+        i += span
+        j += 1
+    if i != len(original) or j != len(candidate):
+        errors.append(f"unconsumed source/candidate tokens: {len(original)-i}/{len(candidate)-j}")
+    if used != candidate_ids:
+        errors.append("candidate rows not consumed exactly once in source order")
+    return groups, errors
+
+
 def audit(primary, candidate):
     words = rows(candidate / "data/words.csv")
     mappings = rows(candidate / "data/qpc_mapping.csv")
@@ -41,6 +123,8 @@ def audit(primary, candidate):
     unresolved = []
     mapping_cmaps = {}
     multiparts = 0
+    reconciled_groups = []
+    reconciliation_failures = []
     for p in range(1, 605):
         source = json.loads((primary / "pages" / f"{p:03}.json").read_text(encoding="utf-8"))
         source_lines = [
@@ -77,6 +161,10 @@ def audit(primary, candidate):
             mapping_cmaps[p] = {code for code, name in cmap.items() if name != '.notdef'}
             has_color = ("COLR" in font and "CPAL" in font) or "SVG " in font
             font_info.append({"page": p, "color": has_color})
+            groups, group_errors = reconcile_page(source, candidate_ids, by_id, by_mapping, mapping_cmaps[p])
+            reconciled_groups.extend(groups)
+            if group_errors:
+                reconciliation_failures.append({"page": p, "errors": group_errors[:10], "count": len(group_errors)})
             # Only compare exact identity + page + supported glyphs. No approximate remapping.
             problems = []
             for loc in original:
@@ -111,7 +199,17 @@ def audit(primary, candidate):
     for w in sorted(words, key=lambda w: int(w['id'])):
         candidate_ends[w['surah'] + ':' + w['ayah']] = (w['location'], int(by_mapping[int(w['id'])]['page_number']))
     end_differences = sorted(k for k in set(primary_ends) | set(candidate_ends) if primary_ends.get(k) != candidate_ends.get(k))
+    group_counts = Counter(g["verse"] for g in reconciled_groups)
+    expected_groups = SAJDA_KEYS | {MERGED_KEY}
+    if set(group_counts) != expected_groups or any(n != 1 for n in group_counts.values()):
+        reconciliation_failures.append({"page": None, "errors": ["Unexpected exception set or count"]})
     return {
+        'reconciled_pages': 604 - len({r['page'] for r in reconciliation_failures if r['page'] is not None}),
+        'reconciled_sajda_groups': sum(g['kind'] == 'sajda' for g in reconciled_groups),
+        'reconciled_merged_groups': sum(g['kind'] == 'merged' for g in reconciled_groups),
+        'groups_crossing_source_lines': sum(g['crosses_line'] for g in reconciled_groups),
+        'reconciliation_failures': reconciliation_failures,
+        'reconciled_groups': reconciled_groups,
         'global_word_sequence_matches': global_sequence_match,
         'verse_end_identity_or_page_differences': end_differences,
         'displaced_words_count': len(displaced),
@@ -146,7 +244,7 @@ def main():
     print('Affected pages:', [p['page'] for p in report['different_word_sequence_pages']])
     print('Displacement page pairs:', sorted({(p['primary_page'], p['candidate_page']) for p in report['displaced_words']}))
     # Differences are findings, not permission to ship or a regression in the primary reader.
-    if report["structural_errors"]:
+    if report["structural_errors"] or report['reconciliation_failures']:
         raise SystemExit(1)
 
 
