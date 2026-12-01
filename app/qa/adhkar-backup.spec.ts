@@ -3,7 +3,7 @@ import {decodeBackup,restore,validExtra} from '../src/backup';
 import {parse} from '../src/core/model';
 test('session counters survive backup restoration',()=>{
  const key='rihla-v4-dhikr-2026-11-30';
- const value=JSON.stringify({'morning-11':3,'evening-11':1,'prayer0-2':33,'prayer1-2':2,'evening-16':3});
+ const value=JSON.stringify({'morning-11':3,'evening-11':1,'prayer0-2':33,'prayer1-2':2,'prayer1-17':3,'prayer1-24':1,'evening-16':3});
  expect(validExtra(key,value)).toBe(true);
  expect(validExtra(key,JSON.stringify({'prayer5-2':1}))).toBe(false);
  expect(validExtra(key,JSON.stringify({'morning-11':-1}))).toBe(false);
