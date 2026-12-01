@@ -22,7 +22,7 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s app/qa -p test_qf_mapping.py
   official:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/mushaf-reader'
+    if: github.ref == 'refs/heads/mushaf-reader'
     needs: unit
     runs-on: ubuntu-latest
     steps:
@@ -41,10 +41,13 @@ jobs:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
           QF_SCOPE: ${{ vars.QF_SCOPE || 'content.quran.read' }}
-          QF_ENV: ${{ inputs.environment }}
+          QF_ENV: ${{ inputs.environment || 'production' }}
         run: |
           test -n "$QF_CLIENT_ID" && test -n "$QF_CLIENT_SECRET" || { echo "Configure Quran Foundation credentials in repository Actions secrets first."; exit 1; }
-          if [ "$QF_ENV" = prelive ]; then
+          if [ "${{ github.event_name }}" = push ]; then
+            mkdir -p audit
+            echo '[1,4,7,42,604]' > audit/pages.json
+          elif [ "$QF_ENV" = prelive ]; then
             mkdir -p audit
             echo '[1,2,4,7,17,42]' > audit/pages.json
           else

@@ -33,7 +33,7 @@ class Client:
     def request(url, headers, data=None):
         for attempt in range(3):
             try:
-                with urlopen(Request(url, data=data, headers=headers), timeout=30) as response:
+                with urlopen(Request(url, data=data, headers={**headers, 'User-Agent': 'Rihla/1.0 (Quran mapping audit)'}), timeout=30) as response:
                     return json.load(response)
             except HTTPError as e:
                 if attempt < 2 and (e.code == 429 or 500 <= e.code < 600):
@@ -169,6 +169,15 @@ def main():
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps({"requested": len(selected), "checked": len(report), "results": report}, indent=2))
     print(f"Official mapping audit: {len(report)}/{len(selected)} pages checked")
+    for row in report:
+        counts = defaultdict(int)
+        for change in row.get("differences", []):
+            for field in change["fields"]:
+                counts[field] += 1
+        print("PAGE_AUDIT " + json.dumps({"page": row["page"], "error": row.get("error"),
+            "identity_match": row.get("identity_match"), "count": row.get("count"),
+            "expected_count": row.get("expected_count"), "actual_count": row.get("actual_count"),
+            "difference_counts": dict(counts)}))
     if len(report) != len(selected) or any("error" in r or not r.get("identity_match") for r in report):
         raise SystemExit(1)
 
