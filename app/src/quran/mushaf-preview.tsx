@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {PrivacyGate} from '../privacy-gate';
 import {MushafPageView} from './MushafPageView';
 import {preparePreviewShell} from './mushaf-preview-shell';
 import {MushafDownloads} from './MushafDownloads';
@@ -44,4 +45,4 @@ function Preview(){
  {modal==='bookmarks'&&<BookmarkLibrary keys={bookmarks} onClose={()=>M(undefined)} onRemove={toggle} onOpen={key=>{const item=trackFor(key);if(item){go(item.page);V(key)}}}/>}
  </main>
 }
-createRoot(document.getElementById('root')!).render(<Preview/>);
+createRoot(document.getElementById('root')!).render(<PrivacyGate><Preview/></PrivacyGate>);
