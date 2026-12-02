@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {CONSENT_KEY} from './privacy-gate';
 import {Card,Stack,Button,Typography} from './design/index';
-import {removeRihlaLocalData,removeRihlaMushafCaches} from './privacy-storage';
+import {eraseRihlaBrowserData} from './privacy-storage';
 
 export function PrivacySettings(){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -10,9 +10,7 @@ export function PrivacySettings(){
   if(busy||!window.confirm('حذف سجلات رحلة الحالية والقديمة والإعدادات والموقع والعلامات المرجعية وتنزيلات المصحف من هذا المتصفح؟ لا يمكن التراجع عن الحذف.'))return;
   setBusy(true);setError('');
   try{
-   if('caches' in window)await removeRihlaMushafCaches(window.caches);
-   removeRihlaLocalData(window.localStorage);
-   removeRihlaLocalData(window.sessionStorage);
+   await eraseRihlaBrowserData();
    window.location.reload();
   }catch{
    setError('تعذر إكمال حذف البيانات. قد تكون بعض البيانات حُذفت؛ أعد المحاولة.');
