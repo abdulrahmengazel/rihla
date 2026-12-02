@@ -9,7 +9,7 @@ test('legacy saved position and verse bookmarks survive the reader replacement',
  await page.evaluate(({keys})=>{
   localStorage.setItem(keys.bookmarks,'["1","8","6236"]');
   localStorage.setItem(keys.readingPosition,'{"surah":3,"ayah":1}');
- },{keys:storageKeys});
+ },{keys:{bookmarks:storageKeys.bookmarks,readingPosition:storageKeys.readingPosition}});
  await page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();
  await expect(page.getByText('50 / 604',{exact:true})).toBeVisible();
  expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)??'[]'),BOOKMARK_KEY)).toEqual(['1:1','2:1','114:6']);
