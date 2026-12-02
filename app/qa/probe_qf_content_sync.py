@@ -11,7 +11,7 @@ opener = build_opener(NoRedirect())
 base = "https://apis.quran.foundation/content/api/v4/"
 def read(url, headers, data=None, cap=100_000_000, stage='api'):
     print('SYNC_STAGE',stage,flush=True)
-    with opener.open(Request(url, headers=headers, data=data), timeout=90) as response:
+    with opener.open(Request(url, headers={**headers, 'User-Agent': 'Rihla/1.0 (Content Sync audit)'}, data=data), timeout=90) as response:
         raw=response.read(cap+1)
         if len(raw)>cap:
             raise ValueError("response size limit")
@@ -20,7 +20,7 @@ def main():
     client=os.environ["QF_CLIENT_ID"]
     secret=os.environ["QF_CLIENT_SECRET"]
     auth=base64.b64encode((client+":"+secret).encode()).decode()
-    token=read("https://oauth2.quran.foundation/oauth2/token",{"Authorization":"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},urlencode({"grant_type":"client_credentials","scope":"content.quran.read content.sync.read"}).encode(),100_000,stage="oauth")["access_token"]
+    token=read("https://oauth2.quran.foundation/oauth2/token",{"Authorization":"Basic "+auth,"Content-Type":"application/x-www-form-urlencoded"},urlencode({"grant_type":"client_credentials","scope":"content.sync.read"}).encode(),100_000,stage="oauth")["access_token"]
     headers={"x-auth-token":token,"x-client-id":client,"Accept":"application/json"}
     selection="mushafs:19"
     sync=read(base+"resources/sync?"+urlencode({"bootstrap":"true","resources":selection,"per_page":100}),headers,stage="bootstrap")
@@ -50,7 +50,10 @@ if __name__=="__main__":
         main()
     except HTTPError as exc:
         try:
-            body=json.loads(exc.read(16384))
+            raw=exc.read(16384)
+            if raw.strip()==b"error code: 1010":
+                print("SYNC_EDGE_BLOCK 1010",flush=True)
+            body=json.loads(raw)
             kind=body.get("type") or body.get("error")
             if isinstance(kind,dict):
                 kind=kind.get("code")
