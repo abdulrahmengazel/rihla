@@ -21,3 +21,20 @@ test('both handlers reject foreign origin and invalid pages before upstream acce
   assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
  }
 });
+
+test('reject unsupported methods before upstream access',async()=>{
+ for(const handler of [pageHandler,fontHandler]){
+  const request=new Request('https://example.test/api/mushaf/1',{method:'POST',headers:{Origin:origin}});
+  assert.equal((await handler(request,{params:{page:'1'}})).status,405);
+ }
+});
+test('font endpoint rejects malformed revision before upstream access',async()=>{
+ const request=new Request('https://example.test/api/mushaf-font/1?rev=invalid',{headers:{Origin:origin}});
+ assert.equal((await fontHandler(request,{params:{page:'1'}})).status,400);
+});
+test('CORS exposes only required metadata and never credentials',()=>{
+ const headers=publicHeaders(req(origin));
+ assert.equal(headers['Access-Control-Allow-Credentials'],undefined);
+ assert.equal(headers['Cache-Control'],'no-store');
+ assert.equal(headers['Vary'],'Origin');
+});
