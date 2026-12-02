@@ -17,7 +17,7 @@ export async function verified(url:string,hash:string|readonly string[],signal?:
   signal?.throwIfAborted();
   try{
    const timeout=AbortSignal.timeout(30000);
-   const r=await fetch(url,{cache:attempt===0?'default':'reload',signal:signal?AbortSignal.any([signal,timeout]):timeout});
+   const r=await fetch(url,{cache:'no-store',signal:signal?AbortSignal.any([signal,timeout]):timeout});
    if(!r.ok){if(r.status<500&&r.status!==429&&r.status!==408)throw new FontIntegrityError('HTTP '+r.status);throw Error('HTTP '+r.status)}
    const bytes=await r.arrayBuffer();
    if(!(typeof hash==='string'?[hash]:hash).includes(await gitBlobHash(bytes)))throw new FontIntegrityError('Resource revision mismatch');
