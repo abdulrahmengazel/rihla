@@ -1,9 +1,10 @@
 import {useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import {loadMushafPage,type MushafPage,type MushafLine} from './mushaf-repository';
 import {loadColoredPage,type ColoredLine} from './mushaf-tajweed';
-import {loadOfficialPage} from './mushaf-qf';
+import {loadOfficialPage,loadIndependentOfficialPage} from './mushaf-qf';
 import {loadPageFonts} from './mushaf-fonts';
 import {useVersePress} from './useVersePress';
+import {mushafIndex} from './mushaf-index';
 import './mushaf.css';
 
 function Line({line,onVerse,selected,playing,bookmarks}:{line:MushafLine|ColoredLine;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]}){
@@ -19,7 +20,35 @@ function Line({line,onVerse,selected,playing,bookmarks}:{line:MushafLine|Colored
  </div></div>
 }
 type LoadState={page:number;status:'loading'}|{page:number;status:'error'}|{page:number;status:'ready';data:MushafPage};
-export function MushafPageView({page,onVerse,selected,playing,bookmarks,tajweed=false,official=false}:{page:number;tajweed?:boolean;official?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]}){
+type ViewProps={page:number;tajweed?:boolean;official?:boolean;independent?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]};
+export function MushafPageView(props:ViewProps){
+ return props.independent&&props.official?<IndependentPageView {...props}/>:<LegacyPageView {...props}/>;
+}
+function IndependentPageView({page,onVerse,selected,playing,bookmarks}:ViewProps){
+ const [attempt,retry]=useState(0);
+ const [state,setState]=useState<{page:number;lines?:ColoredLine[];error?:string}>({page});
+ useEffect(()=>{
+  const controller=new AbortController();let active=true;let faces:FontFace[]=[];
+  setState({page});
+  void loadIndependentOfficialPage(page,controller.signal).then(result=>{
+   if(!active)return;
+   faces=result.faces;for(const face of faces)document.fonts.add(face);
+   setState({page,lines:result.lines});
+  },error=>{if(active)setState({page,error:error instanceof Error?error.message:'Unknown error'})});
+  return()=>{active=false;controller.abort();for(const face of faces)document.fonts.delete(face)};
+ },[page,attempt]);
+ if(state.page!==page||(!state.lines&&!state.error))return <div className="mushaf-message" role="status">جارٍ تحميل صفحة المصحف الرسمية والخطوط…</div>;
+ if(state.error||!state.lines)return <div className="mushaf-message" role="alert">تعذر التحقق من الصفحة الرسمية. <button type="button" onClick={()=>{setState({page});retry(a=>a+1)}}>إعادة المحاولة</button></div>;
+ const lines=state.lines;
+ const chapters=[...new Set(lines.flatMap(l=>l.words).flatMap(w=>w.verse_key?[Number(w.verse_key.split(':')[0])]:w.sura?[w.sura]:[]))];
+ const heading=chapters.map(id=>mushafIndex.surah.find(s=>s.id===id)?.name??String(id)).join(' · ');
+ return <><article className="mushaf-sheet" dir="rtl" lang="ar" aria-label={'صفحة المصحف '+page} data-page={page} data-tajweed-mode="color" data-quran-source="quran-foundation" data-independent="true" style={{'--mushaf-lines':lines.length} as CSSProperties}>
+ <header className="mushaf-sheet-meta">{heading}</header>
+ <div className="mushaf-lines">{lines.map(line=><Line key={line.line} line={line} onVerse={onVerse} selected={selected} playing={playing} bookmarks={bookmarks}/>)}</div>
+ <footer className="mushaf-sheet-meta">{page.toLocaleString('ar-EG')}</footer>
+ </article><p className="mushaf-tajweed-status" role="status">المصدر الرسمي — معاينة مستقلة</p></>;
+}
+function LegacyPageView({page,onVerse,selected,playing,bookmarks,tajweed=false,official=false}:{page:number;tajweed?:boolean;official?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]}){
  const [attempt,R]=useState(0),[state,S]=useState<LoadState>({page,status:'loading'});
  const [colorAttempt,CA]=useState(0),[color,C]=useState<{data:MushafPage;lines?:ColoredLine[];error?:string}>();
  const primary=state.status==='ready'&&state.page===page?state.data:undefined;
