@@ -1,5 +1,10 @@
 name: Mushaf independent live audit
 on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - '.github/workflows/mushaf-independent-live.yml'
+      - 'app/scripts/audit-independent-mushaf.mjs'
   workflow_dispatch:
     inputs:
       all_pages:
