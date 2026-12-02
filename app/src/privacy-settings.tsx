@@ -21,6 +21,8 @@ export function PrivacySettings(){
   <Typography variant="title">الخصوصية والبيانات</Typography>
   <Typography>تُحفظ سجلاتك على هذا المتصفح. تستخدم رحلة خدمات خارجية لجلب مواقيت الصلاة ومحتوى القرآن والتلاوة.</Typography>
   <Typography>يمكنك حذف بيانات رحلة من هذا الجهاز. لا يشمل الحذف ملفات النسخ الاحتياطية التي صدّرتها أو سجلات الخدمات الخارجية.</Typography>
+  <p><a href="./privacy.html" target="_blank" rel="noopener noreferrer">سياسة الخصوصية (مسودة)</a> · <a href="./terms.html" target="_blank" rel="noopener noreferrer">شروط الاستخدام (مسودة)</a></p>
+  <Typography>مصدر محتوى المصحف الرسمي وخطوطه: Quran Foundation.</Typography>
   <Button variant="outlined" disabled={busy} onClick={()=>void erase()}>{busy?'جارٍ الحذف…':'حذف بيانات رحلة المحلية'}</Button>
   {error&&<p role="alert">{error}</p>}
  </Stack></Card>;
