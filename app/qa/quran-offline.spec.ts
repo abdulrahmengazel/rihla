@@ -3,7 +3,7 @@ test.use({serviceWorkers:'block'});
 test('downloaded Quran survives API failure and bookmark deletion is independent',async({page})=>{
  const api='https://api.alquran.cloud/v1/**';
  await page.route(api,route=>route.fulfill({json:{code:200,data:route.request().url().includes('/editions/')?[{ayahs:[{number:1,text:'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ'}]},{ayahs:[{number:1,text:'تفسير للاختبار'}]},{ayahs:[{number:1,text:''}]}]:[{number:1,name:'الفاتحة',numberOfAyahs:7}]}}));
- const openQuran=()=>page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();
+ const openQuran=async()=>{await page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();const toggle=page.getByRole('button',{name:'القراءة النصية والسور المحملة (اختياري)',exact:true});await expect(page.getByLabel('البحث عن سورة').or(toggle)).toBeVisible();if(await toggle.isVisible())await toggle.click()};
  await page.goto('/');await openQuran();
  await page.getByRole('button',{name:/السور المحملة/}).click();
  await page.getByRole('combobox',{name:'اختر سورة للتحميل'}).selectOption('1');
