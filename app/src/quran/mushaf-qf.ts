@@ -45,7 +45,7 @@ export function officialLines(primary:MushafPage,payload:unknown):ColoredLine[]{
  return lines;
 }
 async function font(name:string,url:string,signal?:AbortSignal,hash?:string){
- const bytes=hash?await verified(url,hash,signal):await (async()=>{const r=await fetch(url,{signal,cache:'default'});if(!r.ok)invalid('Font unavailable');return r.arrayBuffer()})();
+ const bytes=hash?await verified(url,hash,signal):await (async()=>{const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)invalid('Font unavailable');return r.arrayBuffer()})();
  const f=new FontFace(name,bytes);await f.load();if(f.status!=='loaded')invalid('Font decode');return f;
 }
 // Always bypass stale browser/CDN cache entries for the audited font revision.
