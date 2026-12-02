@@ -12,8 +12,8 @@ import {readMushafBookmarks,writeMushafBookmarks} from './mushaf-bookmarks';
 import {readMushafTheme,writeMushafTheme,themeOptions,type MushafTheme} from './mushaf-theme';
 import {trackFor} from './mushaf-audio-data';
 import {PAGE_COUNT,pageNumber} from './mushaf-repository';
-const storageKey='rihla-mushaf-preview-page';
-function savedPage(){try{const p=Number(localStorage.getItem(storageKey));return pageNumber(p)?p:1}catch{return 1}}
+import {migrateLegacyReaderData,PAGE_KEY as storageKey} from './mushaf-legacy-migration';
+function savedPage(){try{if(new URLSearchParams(location.search).get('integrated')==='1')migrateLegacyReaderData(localStorage)}catch{/* Preserve old data and retry on next open. */}try{const p=Number(localStorage.getItem(storageKey));return pageNumber(p)?p:1}catch{return 1}}
 function normalizePage(value:string){return Number(value.trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-0x660)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-0x6f0)))}
 function Preview(){
  const [page,P]=useState(savedPage),[open,O]=useState(false),[input,I]=useState(String(page)),[error,E]=useState(''),[selected,V]=useState<string>();
