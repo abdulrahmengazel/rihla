@@ -24,10 +24,11 @@ def main():
     headers={"x-auth-token":token,"x-client-id":client,"Accept":"application/json"}
     selection="mushafs:19"
     sync=read(base+"resources/sync?"+urlencode({"bootstrap":"true","resources":selection,"per_page":100}),headers,stage="bootstrap")
+    sync=sync["sync"]
     mutations=sync["mutations"]
-    matching=[m for m in mutations if m.get("resource_group")=="mushafs" and m.get("resource_id")==19 and m.get("snapshot_url")]
-    print("SYNC_BOOTSTRAP "+json.dumps({"matching":len(matching),"has_more":sync["sync"]["has_more"],"checkpoint_present":bool(sync["sync"].get("next_sync_token"))}),flush=True)
-    if len(matching)!=1 or sync["sync"]["has_more"] or not sync["sync"].get("next_sync_token"):
+    matching=[m for m in mutations if m.get("resource_group")=="mushafs" and m.get("resource_id")==19 and m.get("type")=="RESOURCE_CREATE" and m.get("snapshot_url")=="/api/v4/resources/snapshots/mushafs/19"]
+    print("SYNC_BOOTSTRAP "+json.dumps({"matching":len(matching),"has_more":sync["has_more"],"checkpoint_present":bool(sync.get("next_sync_token"))}),flush=True)
+    if len(matching)!=1 or sync["has_more"] or not sync.get("next_sync_token"):
         raise ValueError("unexpected bootstrap structure")
     snapshot=read(base+"resources/snapshots/mushafs/19",headers,stage="snapshot")
     if snapshot["resource_group"]!="mushafs" or snapshot["resource_id"]!=19:
@@ -41,9 +42,10 @@ def main():
     print("SYNC_SNAPSHOT "+json.dumps(result),flush=True)
     if pages!=set(range(1,605)) or not words or not valid:
         raise ValueError("incomplete snapshot")
-    delta=read(base+"resources/sync?"+urlencode({"sync_token":sync["sync"]["next_sync_token"],"resources":selection,"per_page":100}),headers,stage="next")
-    print("SYNC_NEXT "+json.dumps({"mutations":len(delta["mutations"]),"has_more":delta["sync"]["has_more"],"checkpoint_present":bool(delta["sync"].get("next_sync_token"))}),flush=True)
-    if delta["sync"]["has_more"] or not delta["sync"].get("next_sync_token"):
+    delta=read(base+"resources/sync?"+urlencode({"sync_token":sync["next_sync_token"],"resources":selection,"per_page":100}),headers,stage="next")
+    delta=delta["sync"]
+    print("SYNC_NEXT "+json.dumps({"mutations":len(delta["mutations"]),"has_more":delta["has_more"],"checkpoint_present":bool(delta.get("next_sync_token"))}),flush=True)
+    if delta["has_more"] or not delta.get("next_sync_token"):
         raise ValueError("incremental pagination requires further implementation")
 if __name__=="__main__":
     try:
@@ -64,5 +66,5 @@ if __name__=="__main__":
         print("SYNC_HTTP_ERROR",exc.code,kind,flush=True)
         raise SystemExit(1)
     except Exception as exc:
-        print("SYNC_PROBE_ERROR",type(exc).__name__,flush=True)
+        print("SYNC_PROBE_ERROR",type(exc).__name__, str(exc) if isinstance(exc,KeyError) and str(exc) in ("\u0027sync\u0027","\u0027mutations\u0027","\u0027records\u0027","\u0027resource_group\u0027","\u0027resource_id\u0027","\u0027record_type\u0027","\u0027page_number\u0027") else "",flush=True)
         raise SystemExit(1)
