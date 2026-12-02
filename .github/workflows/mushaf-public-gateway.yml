@@ -1,0 +1,34 @@
+name: Verify application gateway and Content Sync availability
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/server/qf-app-access.mjs'
+      - 'app/qa/qf-app-access.test.mjs'
+      - 'app/qa/probe_qf_content_sync.py'
+      - '.github/workflows/mushaf-public-gateway.yml'
+permissions:
+  contents: read
+jobs:
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test app/qa/qf-app-access.test.mjs app/qa/qf-client.test.mjs
+  sync-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe authorized Mushaf 19 snapshot and next sync
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python app/qa/probe_qf_content_sync.py
