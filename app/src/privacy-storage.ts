@@ -1,0 +1,11 @@
+// Only Rihla-owned namespaces; never call Storage.clear().
+export function isRihlaStorageKey(key:string):boolean{
+ return key==='rihla-v2'||key.startsWith('rihla-v4-')||key.startsWith('rihla-mushaf-');
+}
+export function removeRihlaLocalData(storage:Storage):void{
+ const keys=Array.from({length:storage.length},(_,i)=>storage.key(i)).filter((key):key is string=>key!==null&&isRihlaStorageKey(key));
+ for(const key of keys)storage.removeItem(key);
+}
+export async function removeRihlaMushafCaches(cacheStorage:CacheStorage):Promise<void>{
+ for(const name of await cacheStorage.keys())if(name.startsWith('rihla-mushaf-'))await cacheStorage.delete(name);
+}
