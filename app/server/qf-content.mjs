@@ -23,7 +23,7 @@ export function createQfClient({clientId,clientSecret,scope='content.quran.read'
  async function auth(){
   if(token&&Date.now()<expiry)return token;
   if(!pending)pending=(async()=>{
-   const t=await request(AUTH,{method:'POST',headers:{Authorization:'Basic '+Buffer.from(clientId+':'+clientSecret).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',scope})});
+   const t=await request(AUTH,{method:'POST',headers:{'User-Agent':'Rihla/1.0 (Content Sync)',Authorization:'Basic '+Buffer.from(clientId+':'+clientSecret).toString('base64'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',scope})});
    if(typeof t.access_token!=='string'||!t.access_token||!Number.isFinite(t.expires_in)||t.expires_in<=0)throw Error('Invalid token response');
    token=t.access_token;expiry=Date.now()+Math.max(1,t.expires_in-60)*1000;return token;
   })().finally(()=>{pending=undefined});
@@ -33,12 +33,21 @@ export function createQfClient({clientId,clientSecret,scope='content.quran.read'
   const url=API+path+'?'+new URLSearchParams(params);
   for(let attempt=0;attempt<2;attempt++){
    const access=await auth();
-   try{return await request(url,{headers:{'x-auth-token':access,'x-client-id':clientId,Accept:'application/json'}})}
+   try{return await request(url,{headers:{'x-auth-token':access,'x-client-id':clientId,Accept:'application/json','User-Agent':'Rihla/1.0 (Content Sync)'}})}
    catch(e){if(e.status!==401||attempt)throw e;if(token===access){token='';expiry=0}}
   }
   throw Error('QF authentication failed');
  }
- return {async page(n){
+ return {
+ async sync(params){
+  if(scope!=='content.sync.read')throw Error('Sync scope required');
+  return get('resources/sync',{...params,resources:'mushafs:19',per_page:'100'});
+ },
+ async snapshot(){
+  if(scope!=='content.sync.read')throw Error('Sync scope required');
+  return get('resources/snapshots/mushafs/19',{});
+ },
+ async page(n){
   if(!integer(n,1,604))throw Error('Invalid page');
   const words=[],seen=new Set(),verses=new Set();let lastLine=0;
   for(let p=1;p<=100;p++){
