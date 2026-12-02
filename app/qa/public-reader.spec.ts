@@ -19,3 +19,24 @@ test('Quran opens official full-page reader directly and never falls back to car
  await page.goto('/?section=quran');
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1$/);
 });
+
+test('official Tajweed toggle is enabled and persists across reload',async({page})=>{
+ await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:''}));
+ await page.goto('/?section=quran');
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ const disable=page.getByRole('button',{name:'إيقاف التجويد الملون',exact:true});
+ await expect(disable).toBeEnabled();
+ await expect(disable).toHaveAttribute('aria-pressed','true');
+ await disable.click();
+ await expect(page.locator('.mushaf-preview-drawer')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-mushaf-tajweed-v1'))).toBe('off');
+ await page.reload();
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ const enable=page.getByRole('button',{name:'تفعيل التجويد الملون',exact:true});
+ await expect(enable).toHaveAttribute('aria-pressed','false');
+ await enable.click();
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-mushaf-tajweed-v1'))).toBe('on');
+ await page.reload();
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ await expect(disable).toHaveAttribute('aria-pressed','true');
+});
