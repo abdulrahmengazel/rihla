@@ -62,7 +62,9 @@ async function officialColorFont(n:number,signal?:AbortSignal){
  if(!expected)invalid('Missing font revision');
  const url=TAJWEED_CDN+'p'+n+'.woff2?rihla_rev='+expected;
  let diagnostic='unavailable';
- for(const path of [url,qfEndpoint('/api/mushaf-font/'+n+'?rev='+expected)]){
+ const integrated=new URLSearchParams(location.search).get('integrated')==='1';
+ const paths=integrated?[url]:[url,qfEndpoint('/api/mushaf-font/'+n+'?rev='+expected)];
+ for(const path of paths){
   signal?.throwIfAborted();
   try{
    const timeout=AbortSignal.timeout(20000);
