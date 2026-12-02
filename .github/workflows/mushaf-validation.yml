@@ -1,0 +1,69 @@
+name: Validate experimental Mushaf
+on:
+  push:
+    branches: [mushaf-reader]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mushaf-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test qa/mushaf-repository.spec.ts qa/mushaf-preview.spec.ts qa/mushaf-shell.spec.ts
+  source-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MohamadHajjRabee/quran-qcf4
+          ref: 5130511027e769f0a8f4eeb7f00f46bde3788d60
+          path: qcf4-audit
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test qa/mushaf-source-audit.spec.ts
+        env:
+          MUSHAF_SOURCE_DIR: ${{ github.workspace }}/qcf4-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mushaf-source-audit
+          path: |
+            app/playwright-report
+            app/test-results
+          retention-days: 7
+  live-providers:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test qa/mushaf-live-providers.spec.ts

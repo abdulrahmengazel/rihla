@@ -1,0 +1,18 @@
+# This file is present on the mushaf-reader branch only.
+[build]
+  base = "app"
+  command = "npm run build && node scripts/package-mushaf-preview.mjs"
+  publish = "mushaf-site"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/mushaf-preview-sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,20 @@
+name: Mushaf sync unit tests
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/server/qf-*.mjs'
+      - 'app/qa/qf-*.test.mjs'
+      - '.github/workflows/mushaf-sync-unit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test app/qa/qf-sync-scheduler.test.mjs app/qa/qf-sync-service.test.mjs app/qa/qf-sync-store.test.mjs app/qa/qf-sync-engine.test.mjs app/qa/qf-client.test.mjs app/qa/qf-app-access.test.mjs

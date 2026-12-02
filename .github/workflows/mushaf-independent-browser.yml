@@ -1,0 +1,31 @@
+name: Mushaf independent browser audit
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/qa/mushaf-independent-live.spec.mjs'
+      - '.github/workflows/mushaf-independent-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/mushaf-reader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test qa/mushaf-independent-live.spec.mjs --reporter=line --trace=off
+        env:
+          RIHLA_LIVE_BROWSER: 'true'
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}

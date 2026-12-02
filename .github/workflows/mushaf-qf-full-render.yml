@@ -1,0 +1,57 @@
+name: Verify all official Mushaf pages in Chromium and WebKit
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/qa/qf-full-render.spec.ts'
+      - 'app/src/quran/mushaf-qf*.ts'
+      - 'app/src/quran/MushafPageView.tsx'
+      - 'app/src/quran/mushaf.css'
+      - '.github/workflows/mushaf-qf-full-render.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qf-full-render
+  cancel-in-progress: true
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MohamadHajjRabee/quran-qcf4
+          ref: 5130511027e769f0a8f4eeb7f00f46bde3788d60
+          path: qcf4-audit
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify live rendering
+        env:
+          QF_FULL_AUDIT: '1'
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          QF_SCOPE: ${{ vars.QF_SCOPE || 'content.quran.read' }}
+        run: |
+          test -n "$QF_CLIENT_ID" && test -n "$QF_CLIENT_SECRET"
+          npx playwright test qa/qf-full-render.spec.ts --browser=${{ matrix.browser }} --trace=off --reporter=list
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-render-${{ matrix.browser }}
+          path: app/audit/qf-render-*.json
+          retention-days: 7

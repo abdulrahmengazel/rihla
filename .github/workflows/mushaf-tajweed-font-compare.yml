@@ -1,0 +1,33 @@
+name: Compare live Tajweed font revisions
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/qa/compare-tajweed-font-revisions.py'
+      - 'app/qa/tajweed-observed-hashes.json'
+      - '.github/workflows/mushaf-tajweed-font-compare.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: hussainsajib/qpc-v4-mushaf-bundle
+          ref: f84ccb5688d5404748a0d38e6c53e09df4469ec9
+          path: tajweed-candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'fonttools[woff]==4.59.2'
+      - run: python app/qa/compare-tajweed-font-revisions.py tajweed-candidate/fonts/qpcv4 app/qa/tajweed-observed-hashes.json audit/font-revision-report.json audit/live-fonts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tajweed-font-revision-comparison
+          path: audit/font-revision-report.json
+          retention-days: 7

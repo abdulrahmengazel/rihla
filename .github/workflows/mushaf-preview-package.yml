@@ -1,0 +1,28 @@
+name: Package independent Mushaf preview
+on:
+  push:
+    branches: [mushaf-reader]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/mushaf-reader'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: node scripts/package-mushaf-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rihla-mushaf-preview
+          path: app/mushaf-site/
+          retention-days: 14
+          include-hidden-files: true

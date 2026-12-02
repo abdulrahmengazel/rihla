@@ -1,0 +1,31 @@
+name: Mushaf official validation
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/src/quran/**'
+      - 'app/qa/mushaf-official-validation.test.mjs'
+      - 'app/qa/mushaf-independent-lines.test.mjs'
+      - 'app/qa/mushaf-independent.spec.ts'
+      - '.github/workflows/mushaf-official-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --test qa/mushaf-official-validation.test.mjs
+      - run: npm ci
+      - run: node --test qa/mushaf-independent-lines.test.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test qa/mushaf-independent.spec.ts

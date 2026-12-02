@@ -1,0 +1,27 @@
+import {useState} from 'react';
+import {Card,Stack,Button,Typography} from './design/index';
+import {removeRihlaLocalData,removeRihlaMushafCaches} from './privacy-storage';
+
+export function PrivacySettings(){
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function erase(){
+  if(busy||!window.confirm('حذف سجلات رحلة الحالية والقديمة والإعدادات والموقع والعلامات المرجعية وتنزيلات المصحف من هذا المتصفح؟ لا يمكن التراجع عن الحذف.'))return;
+  setBusy(true);setError('');
+  try{
+   if('caches' in window)await removeRihlaMushafCaches(window.caches);
+   removeRihlaLocalData(window.localStorage);
+   removeRihlaLocalData(window.sessionStorage);
+   window.location.reload();
+  }catch{
+   setError('تعذر إكمال حذف البيانات. قد تكون بعض البيانات حُذفت؛ أعد المحاولة.');
+   setBusy(false);
+  }
+ }
+ return <Card><Stack>
+  <Typography variant="title">الخصوصية والبيانات</Typography>
+  <Typography>تُحفظ سجلاتك على هذا المتصفح. تستخدم رحلة خدمات خارجية لجلب مواقيت الصلاة ومحتوى القرآن والتلاوة.</Typography>
+  <Typography>يمكنك حذف بيانات رحلة من هذا الجهاز. لا يشمل الحذف ملفات النسخ الاحتياطية التي صدّرتها أو سجلات الخدمات الخارجية.</Typography>
+  <Button variant="outlined" disabled={busy} onClick={()=>void erase()}>{busy?'جارٍ الحذف…':'حذف بيانات رحلة المحلية'}</Button>
+  {error&&<p role="alert">{error}</p>}
+ </Stack></Card>;
+}

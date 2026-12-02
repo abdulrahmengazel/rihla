@@ -1,0 +1,64 @@
+name: Research Tajweed candidate (no release)
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/qa/audit-tajweed-candidate.py'
+      - '.github/workflows/mushaf-tajweed-research.yml'
+      - 'app/qa/build-tajweed-visual-fixtures.py'
+      - 'app/qa/tajweed-visual-research.spec.ts'
+      - 'app/qa/tajweed-runtime.spec.ts'
+      - 'app/qa/tajweed-cdn.spec.ts'
+      - 'app/qa/tajweed-glyph-revisions.spec.ts'
+      - 'app/src/quran/mushaf-tajweed*.ts'
+      - 'app/src/quran/MushafPageView.tsx'
+      - 'app/src/quran/mushaf-preview.tsx'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MohamadHajjRabee/quran-qcf4
+          ref: 5130511027e769f0a8f4eeb7f00f46bde3788d60
+          path: qcf4-audit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: hussainsajib/qpc-v4-mushaf-bundle
+          ref: f84ccb5688d5404748a0d38e6c53e09df4469ec9
+          path: tajweed-candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'fonttools[woff]==4.59.2'
+      - run: python app/qa/audit-tajweed-candidate.py qcf4-audit tajweed-candidate audit/tajweed-report.json
+      - run: python app/qa/build-tajweed-visual-fixtures.py qcf4-audit tajweed-candidate audit/visual-fixtures.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: npx playwright test qa/tajweed-visual-research.spec.ts qa/tajweed-runtime.spec.ts qa/tajweed-cdn.spec.ts qa/tajweed-glyph-revisions.spec.ts
+        working-directory: app
+        env:
+          MUSHAF_RESEARCH_ROOT: ${{ github.workspace }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tajweed-compatibility-research
+          path: |
+            audit/tajweed-report.json
+            app/test-results/**/*.png
+            app/test-results/**/cdn-all-pages.json
+            app/test-results/**/glyph-revision-report.json
+          retention-days: 7

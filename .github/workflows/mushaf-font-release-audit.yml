@@ -1,0 +1,21 @@
+name: Mushaf font release audit
+on:
+  push:
+    branches: [mushaf-reader]
+    paths:
+      - 'app/scripts/audit-qf-font-revisions.mjs'
+      - 'app/src/quran/mushaf-qf-font-hashes.ts'
+      - '.github/workflows/mushaf-font-release-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node app/scripts/audit-qf-font-revisions.mjs

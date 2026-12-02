@@ -22,6 +22,8 @@ jobs:
         working-directory: app
       - run: npm run build
         working-directory: app
+        env:
+          VITE_QF_API_BASE: ${{ vars.RIHLA_QF_PUBLIC_RELEASE == 'true' && vars.VITE_QF_API_BASE || '' }}
       - run: npx playwright install --with-deps chromium
         working-directory: app
       - run: npm run test:e2e
