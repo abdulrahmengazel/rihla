@@ -1,4 +1,4 @@
-import {fetchOfficialPage} from './mushaf-official-repository';
+import {fetchOfficialPage,parseOfficialPage} from './mushaf-official-repository';
 import {type MushafPage,verseKey} from './mushaf-repository';
 import {type ColoredGlyph,type ColoredLine,verified,gitBlobHash,TAJWEED_CDN} from './mushaf-tajweed';
 import {qfEndpoint} from './mushaf-public-config';
@@ -10,8 +10,8 @@ const int=(x:unknown,a:number,b:number):x is number=>typeof x==='number'&&Number
 const allowed=(c:unknown):c is number=>int(c,0xe000,0xf8ff)||int(c,0xfb50,0xfdff)||int(c,0xfe70,0xfeff);
 function invalid(reason:string):never{throw Error('Official Mushaf: '+reason)}
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
-export function officialLines(primary:MushafPage,payload:unknown):ColoredLine[]{
- const n=primary.page,count=n<=2?8:15,family='rihla-qf-color-'+n;
+function buildOfficialLines(n:number,payload:unknown,primary?:MushafPage):ColoredLine[]{
+ const count=n<=2?8:15,family='rihla-qf-color-'+n;
  if(!isRecord(payload)||payload.source!=='quran-foundation'||payload.mushaf!==19||payload.page!==n||!Array.isArray(payload.words)||!payload.words.length)invalid('Invalid page');
  const groups=new Map<number,ColoredGlyph[]>(),ids=new Set<string>(),keys:string[]=[],ends:string[]=[];
  const positions=new Map<string,{pos:number;ended:boolean}>();
@@ -29,8 +29,10 @@ export function officialLines(primary:MushafPage,payload:unknown):ColoredLine[]{
   const g:ColoredGlyph={code:char.codePointAt(0)!,char,font:end?unicode:family,text:w.text,type:end?'end':'word',verse_key:w.key,position:w.position,sourceIds:[id],colored:!end};
   const line=groups.get(w.line)??[];line.push(g);groups.set(w.line,line);
  }
+ if(primary){
  const lexical=primary.lines.flatMap(l=>l.words).filter(w=>w.type==='word'||w.type==='end');
  if(!same(keys,[...new Set(lexical.map(w=>w.verse_key))])||!same(ends,lexical.filter(w=>w.type==='end').map(w=>w.verse_key)))invalid('Verse identity mismatch');
+ }
  const lines:ColoredLine[]=[];
  for(let line=1;line<=count;line++){
   const words=groups.get(line);if(words){lines.push({line,words});continue}
@@ -45,6 +47,9 @@ export function officialLines(primary:MushafPage,payload:unknown):ColoredLine[]{
  }
  return lines;
 }
+export function officialLines(primary:MushafPage,payload:unknown):ColoredLine[]{return buildOfficialLines(primary.page,payload,primary)}
+// Experimental independent renderer; not enabled until page completeness is audited.
+export function independentOfficialLines(page:number,payload:unknown):ColoredLine[]{return buildOfficialLines(page,parseOfficialPage(payload,page))}
 async function font(name:string,url:string,signal?:AbortSignal,hash?:string){
  const bytes=hash?await verified(url,hash,signal):await (async()=>{const r=await fetch(url,{signal,cache:'no-store'});if(!r.ok)invalid('Font unavailable');return r.arrayBuffer()})();
  const f=new FontFace(name,bytes);await f.load();if(f.status!=='loaded')invalid('Font decode');return f;
