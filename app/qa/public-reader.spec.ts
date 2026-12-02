@@ -1,22 +1,42 @@
 import {test,expect} from '@playwright/test';
 test.use({serviceWorkers:'block'});
-test.skip(process.env.QF_PUBLIC_CANDIDATE!=='1','Requires explicitly configured candidate build');
-test('public release candidate uses full-page Mushaf by default and keeps text reading optional',async({page})=>{
- await page.route('https://api.alquran.cloud/v1/**',r=>r.fulfill({json:{code:200,data:[]}}));
- await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/**',r=>r.fulfill({status:503,body:''}));
- const legacyRequests:string[]=[];
- await page.route(/quran-qcf4|qpc-v4-mushaf-bundle/,r=>{legacyRequests.push(r.request().url());return r.abort()});
- await page.route('https://example.invalid/api/mushaf/*',r=>r.fulfill({status:503,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
- await page.goto('/?section=quran');
- await expect(page.getByLabel('البحث عن سورة')).toHaveCount(0);
- await expect(page.getByRole('button',{name:'القراءة النصية والسور المحملة (اختياري)',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'فتح المصحف',exact:true}).click();
+test('Quran opens official full-page reader directly and never falls back to cards',async({page})=>{
+ const oldRequests:string[]=[];
+ await page.route(/quran-qcf4|qpc-v4-mushaf-bundle|api\.alquran\.cloud\/v1\/surah/,r=>{oldRequests.push(r.request().url());return r.abort()});
+ await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
+ await page.goto('/');
+ await page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1$/);
  await expect(page.getByRole('button',{name:'عودة إلى رحلة'})).toBeVisible();
  await expect(page.getByText('تعذر التحقق من الصفحة الرسمية.')).toBeVisible();
- await expect(page.locator('.mushaf-sheet')).toHaveCount(0);
- expect(legacyRequests).toEqual([]);
+ await expect(page.locator('.mushaf-sheet,.rds-template-reader')).toHaveCount(0);
+ await expect(page.getByLabel('البحث عن سورة')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/القراءة النصية/})).toHaveCount(0);
+ expect(oldRequests).toEqual([]);
  await page.getByRole('button',{name:'عودة إلى رحلة'}).click();
- await expect(page).toHaveURL(/\?section=quran$/);
- await expect(page.getByRole('button',{name:'فتح المصحف',exact:true})).toBeVisible();
+ await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toBeVisible();
+ await expect(page).not.toHaveURL(/section=quran|mushaf-preview/);
+ await page.goto('/?section=quran');
+ await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1$/);
+});
+
+test('official Tajweed toggle is enabled and persists across reload',async({page})=>{
+ await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:''}));
+ await page.goto('/?section=quran');
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ const disable=page.getByRole('button',{name:'إيقاف التجويد الملون',exact:true});
+ await expect(disable).toBeEnabled();
+ await expect(disable).toHaveAttribute('aria-pressed','true');
+ await disable.click();
+ await expect(page.locator('.mushaf-preview-drawer')).toHaveCount(0);
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-mushaf-tajweed-v1'))).toBe('off');
+ await page.reload();
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ const enable=page.getByRole('button',{name:'تفعيل التجويد الملون',exact:true});
+ await expect(enable).toHaveAttribute('aria-pressed','false');
+ await enable.click();
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-mushaf-tajweed-v1'))).toBe('on');
+ await page.reload();
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ await expect(disable).toHaveAttribute('aria-pressed','true');
 });
