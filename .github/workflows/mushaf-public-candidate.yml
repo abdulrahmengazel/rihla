@@ -6,6 +6,11 @@ on:
       - 'app/src/**'
       - 'app/qa/public-reader.spec.ts'
       - '.github/workflows/mushaf-public-candidate.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/mushaf-public-candidate.yml'
 permissions:
   contents: read
 jobs:
