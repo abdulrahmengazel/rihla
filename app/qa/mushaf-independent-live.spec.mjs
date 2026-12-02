@@ -37,6 +37,21 @@ test('official content and fonts render without legacy requests',async({page})=>
   expect(received.get(n)).toBeGreaterThan(0);
   await expect(sheet.locator('.mushaf-glyph[data-verse]')).toHaveCount(received.get(n));
   await expect(sheet.locator('[data-tajweed="true"]').first()).toBeVisible();
+  const ink=sheet.locator('.mushaf-glyph-ink').first();
+  const geometry=()=>sheet.locator('.mushaf-line .mushaf-glyph').evaluateAll(nodes=>nodes.map(el=>({text:el.textContent,verse:el.getAttribute('data-verse'),line:el.closest('.mushaf-line')?.getAttribute('data-line'),width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));
+  const before=await geometry();
+  await page.getByRole('button',{name:'فتح التنقل'}).click();
+  await page.getByRole('button',{name:'إيقاف التجويد الملون',exact:true}).click();
+  await expect(sheet).toHaveAttribute('data-tajweed-mode','plain');
+  await expect(sheet.locator('[data-tajweed="true"]')).toHaveCount(0);
+  await expect(ink).toHaveCSS('filter','brightness(0)');
+  const after=await geometry();
+  expect(after).toEqual(before);
+  await page.getByRole('button',{name:'فتح التنقل'}).click();
+  await page.getByRole('button',{name:'تفعيل التجويد الملون',exact:true}).click();
+  await expect(sheet).toHaveAttribute('data-tajweed-mode','color');
+  await expect(ink).toHaveCSS('filter','none');
+  expect(await geometry()).toEqual(before);
   expect(await page.evaluate(n=>['rihla-qf-color-'+n,'rihla-qf-uthmanic','rihla-qf-surah-names'].every(name=>Array.from(document.fonts).some(f=>f.family===name&&f.status==='loaded')),n)).toBe(true);
  }
  expect(legacy).toEqual([]);
