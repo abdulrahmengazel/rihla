@@ -17,7 +17,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: app
@@ -35,3 +35,9 @@ jobs:
       - env:
           QF_PUBLIC_CANDIDATE: '1'
         run: npx playwright test qa/public-reader.spec.ts qa/quran-reader-navigation.spec.ts qa/quran-plan.spec.ts qa/adhkar.spec.ts qa/backup.spec.ts qa/privacy-settings.spec.ts --trace=off
+      - name: Build with public reader disabled
+        run: npm run build
+        env:
+          VITE_QF_API_BASE: ''
+      - name: Verify existing production behavior
+        run: npm run test:e2e
