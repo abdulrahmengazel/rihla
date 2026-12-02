@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test app/qa/qf-sync-store.test.mjs app/qa/qf-sync-engine.test.mjs app/qa/qf-client.test.mjs app/qa/qf-app-access.test.mjs
+      - run: node --test app/qa/qf-sync-service.test.mjs app/qa/qf-sync-store.test.mjs app/qa/qf-sync-engine.test.mjs app/qa/qf-client.test.mjs app/qa/qf-app-access.test.mjs
