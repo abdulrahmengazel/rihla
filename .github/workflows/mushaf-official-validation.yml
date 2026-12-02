@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/src/quran/**'
       - 'app/qa/mushaf-official-validation.test.mjs'
+      - 'app/qa/mushaf-independent-lines.test.mjs'
       - '.github/workflows/mushaf-official-validation.yml'
   workflow_dispatch:
 permissions:
@@ -23,4 +24,5 @@ jobs:
           node-version: '22'
       - run: node --experimental-strip-types --test qa/mushaf-official-validation.test.mjs
       - run: npm ci
+      - run: node --test qa/mushaf-independent-lines.test.mjs
       - run: npm run build
