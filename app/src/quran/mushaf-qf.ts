@@ -81,6 +81,13 @@ async function officialColorFont(n:number,signal?:AbortSignal){
 export async function loadOfficialPage(primary:MushafPage,signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
  const n=primary.page;
  const lines=officialLines(primary,await fetchOfficialPage(n,signal));
+ return prepareOfficialFonts(n,lines,signal);
+}
+export async function loadIndependentOfficialPage(page:number,signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
+ const payload=await fetchOfficialPage(page,signal);
+ return prepareOfficialFonts(page,independentOfficialLines(page,payload),signal);
+}
+async function prepareOfficialFonts(n:number,lines:ColoredLine[],signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
  const faces=await Promise.all([
   officialColorFont(n,signal),
   font(unicode,fontBase+'hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2',signal),
