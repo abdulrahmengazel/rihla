@@ -1,3 +1,4 @@
+import {fetchOfficialPage} from './mushaf-official-repository';
 import {type MushafPage,verseKey} from './mushaf-repository';
 import {type ColoredGlyph,type ColoredLine,verified,gitBlobHash,TAJWEED_CDN} from './mushaf-tajweed';
 import {qfEndpoint} from './mushaf-public-config';
@@ -74,10 +75,7 @@ async function officialColorFont(n:number,signal?:AbortSignal){
 }
 export async function loadOfficialPage(primary:MushafPage,signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
  const n=primary.page;
- const response=await fetch(qfEndpoint('/api/mushaf/'+n),{cache:'no-store',credentials:'same-origin',signal});
- if(!response.ok)invalid('API HTTP '+response.status);
- if(response.redirected||!response.headers.get('content-type')?.includes('application/json'))invalid('API response not JSON; check preview login');
- const lines=officialLines(primary,await response.json());
+ const lines=officialLines(primary,await fetchOfficialPage(n,signal));
  const faces=await Promise.all([
   officialColorFont(n,signal),
   font(unicode,fontBase+'hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2',signal),
