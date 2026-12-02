@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/src/**'
       - 'app/qa/public-reader.spec.ts'
+      - 'app/qa/privacy-settings.spec.ts'
       - '.github/workflows/mushaf-public-candidate.yml'
   pull_request:
     branches: [main]
@@ -33,4 +34,4 @@ jobs:
         timeout-minutes: 5
       - env:
           QF_PUBLIC_CANDIDATE: '1'
-        run: npx playwright test qa/public-reader.spec.ts qa/quran-reader-navigation.spec.ts qa/quran-plan.spec.ts qa/adhkar.spec.ts qa/backup.spec.ts --trace=off
+        run: npx playwright test qa/public-reader.spec.ts qa/quran-reader-navigation.spec.ts qa/quran-plan.spec.ts qa/adhkar.spec.ts qa/backup.spec.ts qa/privacy-settings.spec.ts --trace=off
