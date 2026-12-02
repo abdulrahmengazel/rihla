@@ -5,7 +5,7 @@ function approvedOrigin(value:string):string{
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash?u.origin:''}catch{return ''}
 }
 export const publicQfOrigin=approvedOrigin(raw);
-// Without a configured production backend the existing reader remains available.
+// The integrated reader fails closed when the backend is not configured; no legacy card fallback.
 export function publicReaderEnabled(){return !!publicQfOrigin}
 export function publicReaderHref(){return './mushaf-preview.html?source=qf&integrated=1'}
 export function qfEndpoint(path:string){
