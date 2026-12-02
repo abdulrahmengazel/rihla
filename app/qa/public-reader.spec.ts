@@ -1,13 +1,15 @@
 import {test,expect} from '@playwright/test';
 test.use({serviceWorkers:'block'});
 test.skip(process.env.QF_PUBLIC_CANDIDATE!=='1','Requires explicitly configured candidate build');
-test('public release candidate opens reader and returns to Quran without changing the legacy reader',async({page})=>{
+test('public release candidate uses full-page Mushaf by default and keeps text reading optional',async({page})=>{
  await page.route('https://api.alquran.cloud/v1/**',r=>r.fulfill({json:{code:200,data:[]}}));
  await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/**',r=>r.fulfill({status:503,body:''}));
  const legacyRequests:string[]=[];
  await page.route(/quran-qcf4|qpc-v4-mushaf-bundle/,r=>{legacyRequests.push(r.request().url());return r.abort()});
  await page.route('https://example.invalid/api/mushaf/*',r=>r.fulfill({status:503,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{}'}));
  await page.goto('/?section=quran');
+ await expect(page.getByLabel('البحث عن سورة')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'القراءة النصية والسور المحملة (اختياري)',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'فتح المصحف',exact:true}).click();
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1$/);
  await expect(page.getByRole('button',{name:'عودة إلى رحلة'})).toBeVisible();
