@@ -17,7 +17,7 @@ function normalizePage(value:string){return Number(value.trim().replace(/[٠-٩]
 function Preview(){
  const [page,P]=useState(savedPage),[open,O]=useState(false),[input,I]=useState(String(page)),[error,E]=useState(''),[selected,V]=useState<string>();
  const integrated=new URLSearchParams(location.search).get('integrated')==='1';
- const independent=!integrated&&new URLSearchParams(location.search).get('independent')==='1';
+ const independent=integrated||new URLSearchParams(location.search).get('independent')==='1';
  const freshOfficial=integrated||independent||location.pathname.endsWith('/mushaf-official.html');
  const official=freshOfficial||new URLSearchParams(location.search).get('source')==='qf';
  const [tajweed,TJ]=useState(official);
