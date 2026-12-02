@@ -7,5 +7,11 @@ export function removeRihlaLocalData(storage:Storage):void{
  for(const key of keys)storage.removeItem(key);
 }
 export async function removeRihlaMushafCaches(cacheStorage:CacheStorage):Promise<void>{
- for(const name of await cacheStorage.keys())if(name.startsWith('rihla-mushaf-'))await cacheStorage.delete(name);
+ for(const name of await cacheStorage.keys())if(name.startsWith('rihla-mushaf-')||name==='rihla-v4-api-v1')await cacheStorage.delete(name);
+}
+
+export async function eraseRihlaBrowserData():Promise<void>{
+ if('caches' in window)await removeRihlaMushafCaches(window.caches);
+ removeRihlaLocalData(window.localStorage);
+ removeRihlaLocalData(window.sessionStorage);
 }
