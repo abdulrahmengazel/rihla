@@ -86,6 +86,35 @@ for(const n of pages)test('integrated P0 page '+n,async({page,baseURL},info)=>{
    return results;
   });
   console.log('W1_GLYPH_VARIANTS '+JSON.stringify(variants));
+  // Official alternative encodings, not production fallbacks. Never substitute source codes.
+  const formats=await page.evaluate(async()=>{
+   const root='https://verses.quran.foundation/fonts/quran/hafs/v4/';
+   const glyph=Array.from(document.querySelectorAll('.mushaf-glyph[data-verse="2:73"]')).find(el=>el.textContent===String.fromCodePoint(0xfc84));
+   if(!glyph)return [{error:'Source identity missing'}];
+   const ink=glyph.firstElementChild;
+   const old=ink.getAttribute('style');
+   const result=[];
+   for(const [name,path] of [['colr-woff','colrv1/woff/p11.woff'],['colr-ttf','colrv1/ttf/p11.ttf'],['otsvg-light','ot-svg/light/woff2/p11.woff2']]){
+    let face;
+    try{
+     const response=await fetch(root+path,{cache:'no-store',signal:AbortSignal.timeout(10000)});
+     if(!response.ok)throw Error('HTTP '+response.status);
+     const bytes=await response.arrayBuffer();
+     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+     face=new FontFace('w1-probe-'+name,bytes);
+     await face.load();document.fonts.add(face);
+     ink.style.fontFamily=face.family;
+     const box=ink.getBoundingClientRect();
+     const ctx=document.createElement('canvas').getContext('2d');
+     ctx.font=getComputedStyle(ink).fontSize+' '+face.family;
+     const metrics=ctx.measureText(ink.textContent);
+     result.push({name,hash,width:box.width,advance:metrics.width,inkLeft:metrics.actualBoundingBoxLeft,inkRight:metrics.actualBoundingBoxRight,inkAscent:metrics.actualBoundingBoxAscent,inkDescent:metrics.actualBoundingBoxDescent});
+    }catch(error){result.push({name,error:String(error)})}
+    finally{if(old===null)ink.removeAttribute('style');else ink.setAttribute('style',old);if(face)document.fonts.delete(face)}
+   }
+   return result;
+  });
+  console.log('W1_OFFICIAL_FORMATS '+JSON.stringify(formats));
  }
  await expect.poll(outside,{message:'Every glyph must have a positive box contained within its line'}).toEqual([]);
  const before=await geometry();
