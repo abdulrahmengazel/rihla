@@ -6,7 +6,7 @@ export default defineConfig({
  testIgnore:[],
  workers:1,
  timeout:120000,
- use:{...local.use,serviceWorkers:'block'},
+ use:{...local.use,serviceWorkers:'block',trace:'off'},
  projects:[
   {name:'chromium-mobile',use:{browserName:'chromium',viewport:{width:390,height:844}}},
   {name:'webkit-mobile',use:{browserName:'webkit',viewport:{width:390,height:844}}},
