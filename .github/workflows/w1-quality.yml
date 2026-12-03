@@ -1,0 +1,62 @@
+name: W1 quality checks
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+  pull_request:
+    branches: [redesign/design-system-v2]
+    paths:
+      - 'app/**'
+      - '.github/workflows/**'
+permissions:
+  contents: read
+concurrency:
+  group: w1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test qa/*.test.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-local-report
+          path: |
+            app/playwright-report
+            app/test-results
+          if-no-files-found: ignore
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-live-report
+          path: |
+            app/playwright-report
+            app/test-results
+          if-no-files-found: ignore
