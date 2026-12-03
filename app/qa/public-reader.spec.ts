@@ -22,6 +22,7 @@ test('Quran opens official full-page reader directly and never falls back to car
  await expect(page).not.toHaveURL(/section=quran|mushaf-preview/);
  await page.getByRole('navigation').getByRole('button',{name:'رحلتي',exact:true}).click();
  await page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();
+ await expect(page.getByRole('button',{name:'فتح التنقل'})).toBeVisible();
  await page.goBack();
  await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toHaveAttribute('aria-current','page');
  await page.getByRole('button',{name:'فتح المصحف',exact:true}).click();
