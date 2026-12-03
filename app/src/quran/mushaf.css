@@ -77,3 +77,17 @@ body:has(.mushaf-preview[data-theme=dark]){background:#191b17;color:#eee6d2}
  .mushaf-preview[data-integrated=true] .mushaf-menu-trigger{right:max(6px,calc((100% - min(max(320px,calc((100dvh - 54px)*.69)),640px))/2 + 4px))}
  .mushaf-preview[data-integrated=true] .mushaf-audio{inset-inline:max(8px,calc((100% - min(max(320px,calc((100dvh - 54px)*.69)),640px))/2 + 6px))}
 }
+
+/* Decorative frame only: preserve the existing line layout, touch targets and
+   page dimensions. Vite bundles the small SVG with the reader. */
+.mushaf-preview[data-integrated=true] .mushaf-sheet[data-independent=true]{position:relative}
+.mushaf-preview[data-integrated=true] .mushaf-sheet[data-independent=true]::before{
+ content:"";
+ position:absolute;
+ inset:0;
+ border:clamp(4px,1.3vw,6px) solid transparent;
+ border-image:url('./mushaf-green-frame.svg') 12 round;
+ border-radius:inherit;
+ pointer-events:none;
+ z-index:1;
+}
