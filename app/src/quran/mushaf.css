@@ -65,9 +65,9 @@ body:has(.mushaf-preview[data-theme=dark]){background:#191b17;color:#eee6d2}
 .mushaf-preview[data-integrated=true] .mushaf-sheet>header{min-height:44px;display:grid;place-items:center;padding-inline:48px}
 .mushaf-preview[data-integrated=true] .mushaf-menu-trigger{position:absolute;z-index:2;top:6px;right:max(6px,calc((100% - 640px)/2 + 4px));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:color-mix(in srgb,var(--reader-surface) 88%,transparent);color:var(--reader-ink);box-shadow:0 1px 5px #0001}
 .mushaf-preview[data-integrated=true] .mushaf-audio{position:absolute;z-index:3;bottom:calc(6px + env(safe-area-inset-bottom,0px));inset-inline:max(8px,calc((100% - 624px)/2));padding:0}
-.mushaf-preview[data-integrated=true] .mushaf-audio details{display:flex;flex-direction:column-reverse}
+.mushaf-preview[data-integrated=true] .mushaf-audio details{position:relative}
 .mushaf-preview[data-integrated=true] .mushaf-audio summary{box-sizing:border-box;min-height:40px;padding:8px 12px;font-size:.9rem;list-style-position:inside;background:color-mix(in srgb,var(--reader-accent) 87%,transparent);color:var(--reader-accent-ink);border:1px solid var(--reader-outline);backdrop-filter:blur(6px);box-shadow:0 2px 10px #0001}
-.mushaf-preview[data-integrated=true] .mushaf-audio details[open] .mushaf-audio-panel{max-height:45dvh;overflow:auto;margin-bottom:5px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--reader-surface) 96%,transparent);color:var(--reader-ink);border:1px solid var(--reader-outline);backdrop-filter:blur(8px)}
+.mushaf-preview[data-integrated=true] .mushaf-audio details[open] .mushaf-audio-panel{position:absolute;inset-inline:0;bottom:calc(100% + 5px);max-height:45dvh;overflow:auto;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--reader-surface) 96%,transparent);color:var(--reader-ink);border:1px solid var(--reader-outline);backdrop-filter:blur(8px)}
 .mushaf-drawer-home{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
 @media (max-width:600px) and (orientation:portrait){
  .mushaf-preview[data-integrated=true] .mushaf-sheet{width:100%;min-height:max(calc(100dvh - 4px),calc((100vw - 4px)*1.42 + 54px))}
