@@ -57,11 +57,23 @@ body:has(.mushaf-preview[data-theme=dark]){background:#191b17;color:#eee6d2}
 @media(prefers-color-scheme:dark){.mushaf-preview[data-theme=system]{--reader-monochrome-filter:brightness(0) invert(1)}}
 .mushaf-sheet[data-independent=true][data-tajweed-mode=color] .mushaf-glyph-ink{display:inline-block}
 
-/* The portrait production reader fills the available viewport; on short screens
-   keep enough room for the original lines and allow scrolling rather than clipping. */
+/* Integrated reader: keep all Quran lines and page number clear of the controls.
+   The collapsed player occupies a small reserved band inside the reading surface. */
+.mushaf-preview[data-integrated=true]{position:relative;box-sizing:border-box;display:block;width:100%;max-width:820px;min-height:100dvh;padding:2px}
+.mushaf-preview[data-integrated=true] .mushaf-preview-reading{display:grid;grid-template-rows:1fr;min-height:calc(100dvh - 4px);padding:0;outline-offset:-2px}
+.mushaf-preview[data-integrated=true] .mushaf-sheet{width:min(100%,640px);height:auto;min-height:calc(100dvh - 4px);aspect-ratio:auto;margin:0 auto;gap:1%;padding:8px 2% calc(54px + env(safe-area-inset-bottom,0px))}
+.mushaf-preview[data-integrated=true] .mushaf-sheet>header{min-height:44px;display:grid;place-items:center;padding-inline:48px}
+.mushaf-preview[data-integrated=true] .mushaf-menu-trigger{position:absolute;z-index:2;top:6px;right:max(6px,calc((100% - 640px)/2 + 4px));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:color-mix(in srgb,var(--reader-surface) 88%,transparent);color:var(--reader-ink);box-shadow:0 1px 5px #0001}
+.mushaf-preview[data-integrated=true] .mushaf-audio{position:absolute;z-index:3;bottom:calc(6px + env(safe-area-inset-bottom,0px));inset-inline:max(8px,calc((100% - 624px)/2));padding:0}
+.mushaf-preview[data-integrated=true] .mushaf-audio details{position:relative}
+.mushaf-preview[data-integrated=true] .mushaf-audio summary{box-sizing:border-box;min-height:40px;padding:8px 12px;font-size:.9rem;list-style-position:inside;background:color-mix(in srgb,var(--reader-accent) 87%,transparent);color:var(--reader-accent-ink);border:1px solid var(--reader-outline);backdrop-filter:blur(6px);box-shadow:0 2px 10px #0001}
+.mushaf-preview[data-integrated=true] .mushaf-audio details[open] .mushaf-audio-panel{position:absolute;inset-inline:0;bottom:calc(100% + 5px);max-height:45dvh;overflow:auto;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--reader-surface) 96%,transparent);color:var(--reader-ink);border:1px solid var(--reader-outline);backdrop-filter:blur(8px)}
+.mushaf-drawer-home{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
 @media (max-width:600px) and (orientation:portrait){
- .mushaf-preview[data-integrated=true]{height:100dvh;min-height:100dvh;grid-template-rows:auto minmax(calc((100vw - 4px)*1.42 + 24px),1fr) auto auto;overflow-y:auto}
- .mushaf-preview[data-integrated=true] .mushaf-preview-reading{padding:2px;gap:2px;align-items:stretch}
- .mushaf-preview[data-integrated=true] .mushaf-sheet{width:100%;height:100%;min-height:0;aspect-ratio:auto;margin:0;padding:2%}
- .mushaf-preview[data-integrated=true] .mushaf-tajweed-status{margin:2px 8px}
+ .mushaf-preview[data-integrated=true] .mushaf-sheet{width:100%;min-height:max(calc(100dvh - 4px),calc((100vw - 4px)*1.42 + 54px))}
+}
+@media (min-width:601px),(orientation:landscape){
+ .mushaf-preview[data-integrated=true] .mushaf-sheet{width:min(100%,max(320px,calc((100dvh - 54px)*.69)),640px);min-height:calc(100dvh - 4px)}
+ .mushaf-preview[data-integrated=true] .mushaf-menu-trigger{right:max(6px,calc((100% - min(max(320px,calc((100dvh - 54px)*.69)),640px))/2 + 4px))}
+ .mushaf-preview[data-integrated=true] .mushaf-audio{inset-inline:max(8px,calc((100% - min(max(320px,calc((100dvh - 54px)*.69)),640px))/2 + 6px))}
 }

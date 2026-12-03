@@ -20,11 +20,11 @@ function Line({line,onVerse,selected,playing,bookmarks,monochrome=false}:{line:M
  </div></div>
 }
 type LoadState={page:number;status:'loading'}|{page:number;status:'error'}|{page:number;status:'ready';data:MushafPage};
-type ViewProps={page:number;tajweed?:boolean;official?:boolean;independent?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]};
+type ViewProps={page:number;compact?:boolean;tajweed?:boolean;official?:boolean;independent?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]};
 export function MushafPageView(props:ViewProps){
  return props.independent&&props.official?<IndependentPageView {...props}/>:<LegacyPageView {...props}/>;
 }
-function IndependentPageView({page,onVerse,selected,playing,bookmarks,tajweed=true}:ViewProps){
+function IndependentPageView({page,onVerse,selected,playing,bookmarks,tajweed=true,compact=false}:ViewProps){
  const [attempt,retry]=useState(0);
  const [state,setState]=useState<{page:number;lines?:ColoredLine[];error?:string}>({page});
  useEffect(()=>{
@@ -46,7 +46,7 @@ function IndependentPageView({page,onVerse,selected,playing,bookmarks,tajweed=tr
  <header className="mushaf-sheet-meta">{heading}</header>
  <div className="mushaf-lines">{lines.map(line=><Line key={line.line} line={line} onVerse={onVerse} selected={selected} playing={playing} bookmarks={bookmarks} monochrome={!tajweed}/>)}</div>
  <footer className="mushaf-sheet-meta">{page.toLocaleString('ar-EG')}</footer>
- </article><p className="mushaf-tajweed-status" role="status">المصدر الرسمي — {tajweed?'التجويد الملون':'دون ألوان التجويد'}</p></>;
+ </article>{!compact&&<p className="mushaf-tajweed-status" role="status">المصدر الرسمي — {tajweed?'التجويد الملون':'دون ألوان التجويد'}</p>}</>;
 }
 function LegacyPageView({page,onVerse,selected,playing,bookmarks,tajweed=false,official=false}:{page:number;tajweed?:boolean;official?:boolean;onVerse?:(key:string)=>void;selected?:string;playing?:string;bookmarks?:readonly string[]}){
  const [attempt,R]=useState(0),[state,S]=useState<LoadState>({page,status:'loading'});

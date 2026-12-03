@@ -37,15 +37,23 @@ test('mobile reader uses available height and opens drawer without focusing an i
  await page.locator('.mushaf-preview-reading').evaluate(el=>{
   const sheet=document.createElement('article');sheet.className='mushaf-sheet';sheet.dataset.independent='true';sheet.dataset.tajweedMode='plain';sheet.style.setProperty('--mushaf-lines','15');
   sheet.innerHTML='<header class="mushaf-sheet-meta">Test</header><div class="mushaf-lines"></div><footer class="mushaf-sheet-meta">1</footer>';
-  const status=document.createElement('p');status.className='mushaf-tajweed-status';status.textContent='Test';
-  el.replaceChildren(sheet,status);
+  el.replaceChildren(sheet);
  });
  const sheet=page.locator('.mushaf-sheet');
  const box=await sheet.boundingBox();
  const section=await page.locator('.mushaf-preview-reading').boundingBox();
  expect(box).not.toBeNull();expect(section).not.toBeNull();
  expect(box!.width).toBeGreaterThanOrEqual(384);
- expect(box!.height).toBeGreaterThan(600);
+ expect(box!.height).toBeGreaterThanOrEqual(830);
+ const player=page.locator('.mushaf-audio summary');
+ const audioBox=await player.boundingBox();const footerBox=await sheet.locator('footer').boundingBox();
+ expect(audioBox).not.toBeNull();expect(footerBox).not.toBeNull();
+ expect(audioBox!.y).toBeGreaterThanOrEqual(footerBox!.y+footerBox!.height-1);
+ expect(audioBox!.y+audioBox!.height).toBeLessThanOrEqual(box!.y+box!.height);
+ await expect(page.locator('.mushaf-preview-toolbar,.mushaf-tajweed-status')).toHaveCount(0);
+ const menuBox=await menu.boundingBox();expect(menuBox!.x).toBeGreaterThan(320);
+ await player.click();const panel=await page.locator('.mushaf-audio-panel').boundingBox();expect(panel!.y+panel!.height).toBeLessThanOrEqual(audioBox!.y);
+ await player.click();
  expect(Math.abs(box!.y-section!.y)).toBeLessThanOrEqual(3);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
