@@ -54,7 +54,15 @@ jobs:
                   pen=BoundsPen(glyphset)
                   glyphset[g].draw(pen)
                   print('glyph',g,'hmtx',font['hmtx'][g],'outline bounds',pen.bounds)
-                  colr=font['COLR'].table
-                  record=next((r for r in colr.BaseGlyphList.BaseGlyphPaintRecord if r.BaseGlyph==g),None)
-                  print('COLR paint',record.Paint.Format if record else None)
+                  print('cmap aliases',[hex(c) for c,name in cmap.items() if name==g])
+                  colr=font['COLR']
+                  print('COLR version',colr.version)
+                  if hasattr(colr,'table'):
+                      record=next((r for r in colr.table.BaseGlyphList.BaseGlyphPaintRecord if r.BaseGlyph==g),None)
+                      print('COLR paint',record.Paint.Format if record else None)
+                  else:
+                      print('COLR layers',[(l.name,l.colorID) for l in colr.ColorLayers.get(g,[])])
+                  for tag in ['GDEF','GPOS']:
+                      print(tag,'available',tag in font)
+                  print('glyph class',getattr(getattr(font['GDEF'].table,'GlyphClassDef',None),'classDefs',{}).get(g))
           PY
