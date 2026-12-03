@@ -32,7 +32,13 @@ jobs:
           VITE_QF_API_BASE: ${{ steps.quran.outputs.base }}
       - run: npx playwright install --with-deps chromium
         working-directory: app
-      - run: npm run test:e2e
+      - run: node --test qa/public-quran-gate.test.mjs
+        working-directory: app
+      - name: Local browser regression tests
+        run: npm run test:e2e
+        working-directory: app
+      - name: Required live provider checks
+        run: npm run test:e2e:live
         working-directory: app
       - uses: actions/upload-artifact@v4
         if: always()
