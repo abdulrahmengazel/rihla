@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Original decorative artwork inspired by green Madinah Mushaf frames.
+       Nine-slice border; the transparent center contains no Quran text. -->
+  <defs>
+    <g id="edge">
+      <path d="M12 0h40v12H12z" fill="#285c42"/>
+      <path d="M12 1.1h40M12 10.9h40" stroke="#b8a96b" stroke-width="1.1"/>
+      <path d="M12 6Q17 0 22 6T32 6T42 6T52 6M12 6Q17 12 22 6T32 6T42 6T52 6" fill="none" stroke="#d3d7a0" stroke-width=".9"/>
+      <path d="M17 3.2 20 6 17 8.8 14 6zM27 3.2 30 6 27 8.8 24 6zM37 3.2 40 6 37 8.8 34 6zM47 3.2 50 6 47 8.8 44 6z" fill="#93b18a" stroke="#f1dd9d" stroke-width=".45"/>
+    </g>
+    <g id="corner">
+      <path d="M0 0h12v12H0z" fill="#285c42"/>
+      <path d="M.9 12V.9H12M10.8 12V3.2H12" fill="none" stroke="#b8a96b" stroke-width=".9"/>
+      <path d="M6 1.8 7.7 4.3 10.2 6 7.7 7.7 6 10.2 4.3 7.7 1.8 6 4.3 4.3z" fill="#93b18a" stroke="#f1dd9d" stroke-width=".7"/>
+      <circle cx="6" cy="6" r="1.1" fill="#f1dd9d"/>
+    </g>
+  </defs>
+  <use href="#edge"/><use href="#edge" transform="rotate(90 32 32)"/><use href="#edge" transform="rotate(180 32 32)"/><use href="#edge" transform="rotate(270 32 32)"/>
+  <use href="#corner"/><use href="#corner" transform="rotate(90 32 32)"/><use href="#corner" transform="rotate(180 32 32)"/><use href="#corner" transform="rotate(270 32 32)"/>
+</svg>

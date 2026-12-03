@@ -70,3 +70,34 @@ test('official page data and fonts start loading in parallel',async({page})=>{
  }finally{release()}
  await expect(page.getByRole('alert')).toBeVisible();
 });
+
+
+test('green page ornament is non-interactive and does not change the reading geometry',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:''}));
+ await page.goto('/mushaf-preview.html?source=qf&integrated=1');
+ await expect(page.getByRole('alert')).toBeVisible();
+ await page.locator('.mushaf-preview-reading').evaluate(el=>{
+  const sheet=document.createElement('article');
+  sheet.className='mushaf-sheet';sheet.dataset.independent='true';sheet.dataset.tajweedMode='color';sheet.style.setProperty('--mushaf-lines','15');
+  sheet.innerHTML='<header class="mushaf-sheet-meta">Test</header><div class="mushaf-lines"></div><footer class="mushaf-sheet-meta">1</footer>';
+  el.replaceChildren(sheet);
+ });
+ const sheet=page.locator('.mushaf-sheet');
+ const lines=sheet.locator('.mushaf-lines');
+ const frame=await sheet.evaluate(el=>{
+  const s=getComputedStyle(el,'::before');
+  return {position:s.position,pointerEvents:s.pointerEvents,borderWidth:parseFloat(s.borderTopWidth),source:s.borderImageSource};
+ });
+ expect(frame.position).toBe('absolute');
+ expect(frame.pointerEvents).toBe('none');
+ expect(frame.borderWidth).toBeGreaterThanOrEqual(4);
+ expect(frame.borderWidth).toBeLessThanOrEqual(6);
+ expect(frame.source).not.toBe('none');
+ const pageBox=await sheet.boundingBox(),lineBox=await lines.boundingBox();
+ const disable=await page.addStyleTag({content:'.mushaf-sheet::before{display:none!important}'});
+ expect(await sheet.boundingBox()).toEqual(pageBox);
+ expect(await lines.boundingBox()).toEqual(lineBox);
+ await disable.evaluate(el=>el.remove());
+ await expect(page.getByRole('button',{name:'فتح التنقل'})).toBeEnabled();
+});
