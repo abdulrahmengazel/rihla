@@ -24,7 +24,7 @@ export function useMushafAudio(onPage:(page:number)=>void){
   if(!item)return;
   const bounds=playbackRange(item,nextScope);if(!bounds)return;
   range.current=bounds;Q(nextScope);
-  if(mode.current==='surah'&&nextScope!=='surah'&&nextScope!=='continuous')changeRepeat('none');
+  if((mode.current==='surah'&&nextScope!=='surah'&&nextScope!=='continuous')||(mode.current==='page'&&nextScope==='verse'))changeRepeat('none');
   start(item,displayPage??item.page);
  }
  function playPage(page:number){begin(pageTracks(page)[0],'page')}
