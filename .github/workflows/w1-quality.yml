@@ -60,3 +60,51 @@ jobs:
             app/playwright-report
             app/test-results
           if-no-files-found: ignore
+  p0-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Build the integrated reader with public API
+        run: npm run build
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Audit pages 1, 2 and 604 on both engines and viewports
+        run: npx playwright test --config=playwright.p0.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-p0-sample-evidence
+          path: |
+            app/playwright-report
+            app/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - name: Review dependency advisories
+        run: npm audit --audit-level=high --json > npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-dependency-audit
+          path: app/npm-audit.json
+          if-no-files-found: error
