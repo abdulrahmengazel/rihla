@@ -4,7 +4,7 @@ const consent='rihla-v4-religious-consent-v1';
 const pageKey='rihla-mushaf-preview-page';
 const migrationKey='rihla-mushaf-legacy-migrated-v1';
 const range=process.env.RIHLA_P0_RANGE;
-let pages=[1,2,604];
+let pages=[1,2,11,604];
 if(range){
  const m=/^(\d+)-(\d+)$/.exec(range);
  if(!m||Number(m[1])<1||Number(m[2])>604||Number(m[1])>Number(m[2])||Number(m[2])-Number(m[1])+1>50)throw Error('Use a bounded page range (1–604, at most 50 pages per run)');
@@ -45,7 +45,12 @@ for(const n of pages)test('integrated P0 page '+n,async({page,baseURL},info)=>{
  expect(ends).toEqual(payload.words.filter(w=>w.kind==='end').map(w=>w.key));
  expect(await page.evaluate(n=>['rihla-qf-color-'+n,'rihla-qf-uthmanic','rihla-qf-surah-names'].every(name=>Array.from(document.fonts).some(f=>f.family===name&&f.status==='loaded')),n)).toBe(true);
  const geometry=()=>sheet.locator('.mushaf-glyph').evaluateAll(nodes=>nodes.map(el=>{const a=el.getBoundingClientRect();const b=el.closest('.mushaf-line').getBoundingClientRect();return {x:Math.round(a.x*10)/10,y:Math.round(a.y*10)/10,w:Math.round(a.width*10)/10,h:Math.round(a.height*10)/10,contained:a.width>0&&a.height>0&&a.left>=b.left-2&&a.right<=b.right+2}}));
- await expect.poll(async()=> (await geometry()).every(g=>g.contained)).toBe(true);
+ const outside=()=>sheet.locator('.mushaf-glyph').evaluateAll(nodes=>nodes.flatMap((el,index)=>{
+  const a=el.getBoundingClientRect(),row=el.closest('.mushaf-line'),b=row.getBoundingClientRect(),inner=el.parentElement,ink=el.firstElementChild;
+  if(a.width>0&&a.height>0&&a.left>=b.left-2&&a.right<=b.right+2)return [];
+  return [{index,verse:el.getAttribute('data-verse'),line:row.getAttribute('data-line'),width:a.width,height:a.height,leftOverflow:b.left-a.left,rightOverflow:a.right-b.right,rowWidth:b.width,innerWidth:inner.offsetWidth,transform:getComputedStyle(inner).transform,inkWidth:ink.getBoundingClientRect().width}];
+ }));
+ await expect.poll(outside,{message:'Every glyph must have a positive box contained within its line'}).toEqual([]);
  const before=await geometry();
  await page.getByRole('button',{name:'فتح التنقل'}).click();
  await page.getByRole('button',{name:'إيقاف التجويد الملون',exact:true}).click();
