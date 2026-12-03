@@ -1,0 +1,49 @@
+name: W1 integrated P0 full browser audit
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - '.github/workflows/w1-p0-full.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: w1-p0-full
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        range: ['1-50', '51-100', '101-150', '151-200', '201-250', '251-300', '301-350', '351-400', '401-450', '451-500', '501-550', '551-600', '601-604']
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Audit bounded range sequentially; stop on first failure or provider error
+        run: npx playwright test --config=playwright.p0.config.ts --project=chromium-mobile --project=webkit-mobile --max-failures=1 --reporter=json
+        env:
+          RIHLA_P0_RANGE: ${{ matrix.range }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: p0-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p0-${{ matrix.range }}
+          path: |
+            app/p0-report.json
+            app/test-results
+          retention-days: 7
+          if-no-files-found: error
