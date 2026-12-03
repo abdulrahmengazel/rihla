@@ -130,6 +130,7 @@ npm run test:e2e
 | القرآن | P0–P2: سلامة العرض، توحيد المحتوى، الوظائف المتقدمة | [Quran roadmap](docs/quran-development-roadmap.md) |
 | المعمارية | A0–A6: التدقيق، البنية المشتركة، ترحيل الوحدات وضبط الاعتماديات | [Clean Architecture](docs/engineering-architecture-roadmap.md) |
 | الجودة والتسليم | E1–E6: CI، جودة الكود، الاختبارات، الأمان، النشر والإصدارات | [CI/CD roadmap](docs/engineering-ci-cd-roadmap.md) |
+| التصميم وتجربة المستخدم | D0–D9: التدقيق، الهوية، المكونات، ترحيل الواجهات والجودة (محفوظة ولم يبدأ تنفيذها) | [Design System & UX roadmap](docs/design-system-roadmap.md) |
 
 [خارطة التطوير الموحدة](docs/development-master-roadmap.md) هي المرجع لترتيب التنفيذ. تشمل الخطط مراحل منفذة جزئياً وأخرى لم تبدأ؛ لا يُعتبر وجود مرحلة في الخارطة دليلاً على اكتمالها. مرحلة P3 الخاصة بحسابات Quran ID ومزامنة حسابات المستخدمين مستبعدة من النطاق المعتمد.
 
