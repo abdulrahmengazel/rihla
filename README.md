@@ -1,7 +1,156 @@
- رحلة — Rihla
+<div align="center">
+  <img src="app/public/icon.svg" width="88" alt="شعار رحلة — Rihla" />
+  <h1>رحلة | Rihla</h1>
+  <p dir="rtl"><strong>خطوة كل يوم — رفيقك في القرآن والعبادات وبناء العادات.</strong></p>
+  <p>Arabic-first progressive web app for Quran reading, worship tracking and personal spiritual routines.</p>
+  <p><a href="https://abdulrahmengazel.github.io/rihla/"><strong>فتح التطبيق · Open Rihla</strong></a> · <a href="docs/development-master-roadmap.md">خارطة التطوير</a> · <a href="https://github.com/abdulrahmengazel/rihla/issues">Issues</a></p>
+  <p><a href="https://github.com/abdulrahmengazel/rihla/actions/workflows/deploy-pages.yml"><img src="https://github.com/abdulrahmengazel/rihla/actions/workflows/deploy-pages.yml/badge.svg?branch=main" alt="GitHub Pages deployment status" /></a></p>
+</div>
 
-Single maintained application: app/ on main.
+> رحلة مشروع مستقل، تعليمي وغير تجاري. واجهته عربية من اليمين إلى اليسار، ويهدف إلى تسهيل القراءة والمتابعة اليومية دون الحاجة إلى حساب مستخدم.
 
-Production: https://abdulrahmengazel.github.io/rihla/
+## عن التطبيق
 
-Run npm install, npm run build and npm run test:e2e inside app/. Historical storage identifiers remain compatible. Deployment requires successful build and tests.
+يجمع رحلة بين قارئ المصحف وأدوات متابعة العبادات والبرامج الشخصية في تطبيق ويب تقدمي (PWA) قابل للاستخدام عبر المتصفح والتثبيت على الأجهزة الداعمة. تُحفظ سجلات المستخدم محلياً، وتُستخدم الخدمات الخارجية عند الحاجة إلى المحتوى والمواقيت والتلاوات.
+
+## المزايا
+
+| القسم | الوظائف |
+| --- | --- |
+| اليوم | ملخص الورد اليومي، الصلاة القادمة، الأذكار، تقدم العادات والبرامج النشطة |
+| القرآن | قارئ صفحات المصحف، الفهرس والتنقل، التجويد الاختياري، التفسير، العلامات المرجعية والتلاوة |
+| العبادات | مواقيت الصلاة، حساب الثلث الأخير من الليل، تسجيل الصلوات، الأذكار والعدادات، الأدعية |
+| رحلتي | البرامج، العادات، خطة الختمة، أعمال الخير، اليوميات والإحصائيات |
+| المزيد | الإعدادات والمظهر والنسخ الاحتياطي والاستعادة والتحكم في الخصوصية |
+
+### قارئ المصحف
+
+- صفحات مصحف المدينة برواية حفص، بمصدر بيانات Quran Foundation (`mushaf=19`، `code_v2`) وتخطيط الأسطر المرتبط بالصفحة.
+- عرض صفحة كاملة بدلاً من بطاقات الآيات المنفصلة، مع التنقل بالسحب وأزرار الصفحات وفهرس السور والأجزاء والأحزاب.
+- تفعيل أو إيقاف ألوان التجويد مع الحفاظ على رموز الخط وتوزيع الكلمات، وحفظ الاختيار محلياً.
+- تلاوة الشيخ محمد صديق المنشاوي (المصحف المعلم)، والتحكم بسرعة التشغيل وتكرار الآية أو الصفحة.
+- الضغط المطول للوصول إلى إجراءات الآية، بما فيها التفسير الميسر والاستماع والعلامات المرجعية.
+- حفظ آخر صفحة والمظهر المختار؛ المظاهر الفاتح والداكن والورقي وحسب النظام. يبقى سطح القراءة الملونة فاتحاً حفاظاً على وضوح لوحة الألوان.
+
+**حدود النسخة الحالية:** يتطلب القارئ الرسمي اتصالاً بمصدر الصفحات والخطوط، كما تتطلب التلاوة والتفسير اتصالاً بالخدمات المعنية. حفظ هيكل التطبيق وبعض البيانات محلياً لا يعني توفر المصحف الرسمي كاملاً دون إنترنت. لا يزال التدقيق البصري الشامل للصفحات وعلامات المصحف، وإتمام Content Sync الدائم، ضمن خطة التطوير.
+
+## التقنيات
+
+| الطبقة | التقنية |
+| --- | --- |
+| واجهة المستخدم | React 18، TypeScript 5، Vite 6 |
+| نظام التصميم | مكونات عربية RTL مستوحاة من Material Design 3 Expressive |
+| التخزين المحلي | LocalStorage، Cache Storage، Service Worker |
+| خدمات المصحف | Quran Foundation عبر وسيط Netlify Functions |
+| التفسير والتلاوة والمواقيت | Al Quran Cloud، EveryAyah، AlAdhan |
+| الاختبارات | Playwright وTypeScript وفحوص Node.js |
+| الاستضافة والتسليم | GitHub Pages، GitHub Actions، Netlify |
+
+## المعمارية
+
+```mermaid
+flowchart TD
+    U["المستخدم · Browser / PWA"] --> UI["React + TypeScript · app/"]
+    UI --> LOCAL["LocalStorage / Cache Storage"]
+    UI --> API["Netlify Functions · Quran gateway"]
+    API --> QF["Quran Foundation Content API"]
+    UI --> F["Quran Foundation fonts"]
+    UI --> EXT["AlAdhan / Al Quran Cloud / EveryAyah"]
+```
+
+واجهة التطبيق ثابتة على GitHub Pages، وتُدار مصادقة Quran Foundation في الخادم الخلفي. لا توضع مفاتيح OAuth أو الأسرار في متغيرات `VITE_*` أو حزمة المتصفح. التصميم المعماري المستهدف هو Clean Architecture مع Modular Monolith وتقسيم حسب الوحدات؛ تنفذ إعادة التنظيم تدريجياً ولا يُفترض أن جميع الطبقات قد اكتملت.
+
+### بنية المستودع
+
+```text
+rihla/
+├── app/                       # التطبيق المعتمد
+│   ├── src/                   # واجهات التطبيق والمنطق والخدمات
+│   │   ├── core/              # النماذج وقواعد العمل الأساسية
+│   │   ├── design/            # مكونات نظام التصميم
+│   │   └── quran/             # قارئ المصحف ومصادره والتلاوة
+│   ├── public/                # الموارد العامة ووثائق الخصوصية
+│   ├── server/                # خدمات المحتوى الخلفية
+│   ├── netlify/functions/     # وظائف الخادم
+│   ├── qa/                    # اختبارات التطبيق
+│   └── scripts/               # أدوات البناء والتدقيق
+├── docs/                      # الخطط والقرارات وسجلات التطوير
+└── .github/workflows/         # التكامل المستمر والنشر
+```
+
+`app/` هو المصدر المعتمد للتطبيق، و`main` هو الفرع الأساسي. تُطوّر التغييرات على فروع منفصلة ثم تُراجع عبر Pull Requests.
+
+## التشغيل محلياً
+
+المتطلبات: Git وNode.js 22 (الإصدار المستخدم في CI) وnpm.
+
+```bash
+git clone https://github.com/abdulrahmengazel/rihla.git
+cd rihla/app
+npm ci
+npm run dev
+```
+
+افتح عنوان Vite الذي يظهر في الطرفية. يعمل هيكل التطبيق ووظائفه المحلية دون مفاتيح Quran Foundation. لعرض المصحف الرسمي في بيئة التطوير، يلزم إعداد وسيط خلفي مصرح به يسمح بأصل بيئة التطوير (CORS).
+
+### إعداد بيئة المصحف
+
+ضع عنوان الوسيط الخلفي المعتمد في ملف `app/.env.local` عند الحاجة:
+
+```dotenv
+VITE_QF_API_BASE=https://your-approved-quran-backend.example
+```
+
+العنوان هنا مثال غير قابل للتشغيل. متغير `VITE_QF_API_BASE` عام وغير سري، ويقبل عنوان HTTPS أصلياً دون مسار. تحفظ `QF_CLIENT_ID` و`QF_CLIENT_SECRET` في بيئة الخادم فقط. لا تستخدم مفاتيح الإنتاج في مستودع عام أو في متغيرات الواجهة.
+
+## البناء والاختبارات
+
+من داخل `app/`:
+
+```bash
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+- ينفذ `build` فحص TypeScript ثم بناء Vite داخل `app/dist/`.
+- يغطي Playwright التنقل، بيانات المستخدم، النسخ الاحتياطي، الخصوصية، المصحف وسلوك الواجهة.
+- تدقيق المصادر الحية والخطوط والتجارب البصرية الخارجية له شروط تشغيل مستقلة؛ نجاح الاختبارات الافتراضية لا يعني اكتمال هذه التدقيقات.
+
+## النشر
+
+تعمل [آلية GitHub Pages](.github/workflows/deploy-pages.yml) عند الدفع إلى `main` أو التشغيل اليدوي. تفحص اتصال وسيط المصحف العام، ثم تبني التطبيق وتشغّل الاختبارات قبل رفع حزمة النشر. يضبط مالك المشروع `RIHLA_QF_PUBLIC_RELEASE` و`VITE_QF_API_BASE` ضمن متغيرات Actions. إذا لم يتوفر الوسيط، يعرض القارئ الرسمي حالة خطأ قابلة لإعادة المحاولة بدلاً من الرجوع إلى واجهة بطاقات الآيات القديمة.
+
+رابط الإنتاج: **[abdulrahmengazel.github.io/rihla](https://abdulrahmengazel.github.io/rihla/)**
+
+## خارطة التطوير
+
+| المسار | المراحل المعتمدة | الوثيقة |
+| --- | --- | --- |
+| القرآن | P0–P2: سلامة العرض، توحيد المحتوى، الوظائف المتقدمة | [Quran roadmap](docs/quran-development-roadmap.md) |
+| المعمارية | A0–A6: التدقيق، البنية المشتركة، ترحيل الوحدات وضبط الاعتماديات | [Clean Architecture](docs/engineering-architecture-roadmap.md) |
+| الجودة والتسليم | E1–E6: CI، جودة الكود، الاختبارات، الأمان، النشر والإصدارات | [CI/CD roadmap](docs/engineering-ci-cd-roadmap.md) |
+
+[خارطة التطوير الموحدة](docs/development-master-roadmap.md) هي المرجع لترتيب التنفيذ. تشمل الخطط مراحل منفذة جزئياً وأخرى لم تبدأ؛ لا يُعتبر وجود مرحلة في الخارطة دليلاً على اكتمالها. مرحلة P3 الخاصة بحسابات Quran ID ومزامنة حسابات المستخدمين مستبعدة من النطاق المعتمد.
+
+## الخصوصية والمصادر
+
+تُحفظ سجلات العبادات والإعدادات على المتصفح دون مزامنة حسابات سحابية. يطلب التطبيق الموافقة قبل فتح السجلات، ويوفر التصدير والاستيراد وسحب الموافقة وحذف البيانات المحلية. قد تعالج الخدمات الخارجية بيانات الاتصال أو الموقع اللازم للمواقيت. سياسة الخصوصية وشروط الاستخدام الحالية مسودتان للمراجعة:
+
+- [الخصوصية](https://abdulrahmengazel.github.io/rihla/privacy.html) · [شروط الاستخدام](https://abdulrahmengazel.github.io/rihla/terms.html)
+- [Quran Foundation — Developer documentation](https://api-docs.quran.foundation/) — محتوى المصحف وخطوطه.
+- [Al Quran Cloud](https://alquran.cloud/) — التفسير الميسر.
+- [EveryAyah](https://everyayah.com/) — تلاوة المنشاوي المعلم.
+- [AlAdhan](https://aladhan.com/) — مواقيت الصلاة.
+
+رحلة تطبيق مستقل، وليس تطبيقاً رسمياً تابعاً لهذه الجهات. يخضع محتوى القرآن والخطوط والتلاوات لشروط مصادرها وتراخيصها، ولا يُعد إتاحة المستودع تصريحاً بإعادة توزيع هذه الموارد. لم يُستكمل التحقق من جميع التزامات حماية البيانات والتوزيع.
+
+## المساهمة والإبلاغ عن المشكلات
+
+يمكن الإبلاغ عن الأخطاء عبر [GitHub Issues](https://github.com/abdulrahmengazel/rihla/issues). عند الإبلاغ عن خطأ في المصحف، اذكر رقم الصفحة والسورة والآية والمظهر ووضع التجويد والجهاز، مع لقطة شاشة لا تتضمن بيانات شخصية.
+
+اتبع أسلوب المشروع القائم على DRY وSOLID وKISS، وحافظ على توافق التخزين المحلي. يجب أن تمر التغييرات عبر البناء والاختبارات والمراجعة، وألا تتضمن مفاتيح أو بيانات مستخدمين أو تعديلاً غير موثق في نص القرآن.
+
+---
+
+<div align="center"><strong>رحلة — خطوة كل يوم.</strong></div>
