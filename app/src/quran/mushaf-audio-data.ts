@@ -10,10 +10,32 @@ export function pageTracks(page:number):readonly Track[]{return byPage.get(page)
 export function trackFor(key:string):Track|undefined{const i=byKey.get(key);return i===undefined?undefined:tracks[i]}
 export const AUDIO_BASE='https://everyayah.com/data/Minshawy_Teacher_128kbps/';
 export function recitationUrl(key:string){if(!byKey.has(key))throw new RangeError('Unknown Quran verse');return AUDIO_BASE+key.split(':').map(x=>x.padStart(3,'0')).join('')+'.mp3'}
-export type RepeatMode='none'|'verse'|'page';
-export function nextTrack(track:Track,mode:RepeatMode):Track|undefined{
- const i=byKey.get(track.key);if(i===undefined||tracks[i].page!==track.page)return undefined;
+export type RepeatMode='none'|'verse'|'page'|'surah';
+export type PlaybackScope='continuous'|'page'|'verse'|'surah'|'surah-tail';
+export type PlaybackRange={first:number;last:number};
+export function surahFor(key:string){return Number(key.split(':')[0])}
+export function surahTracks(surah:number):readonly Track[]{
+ const i=byKey.get(surah+':1'),count=SURAH_VERSE_COUNTS[surah-1];
+ return i===undefined||!count?[]:tracks.slice(i,i+count);
+}
+export function playbackRange(track:Track,scope:PlaybackScope):PlaybackRange|undefined{
+ const i=byKey.get(track.key);if(i===undefined||tracks[i].page!==track.page)return;
+ const group=scope==='page'?pageTracks(track.page):scope==='surah'||scope==='surah-tail'?surahTracks(surahFor(track.key)):undefined;
+ if(scope==='continuous')return {first:i,last:tracks.length-1};
+ if(scope==='verse')return {first:i,last:i};
+ if(!group?.length)return;
+ return {first:scope==='surah-tail'?i:byKey.get(group[0].key)!,last:byKey.get(group.at(-1)!.key)!};
+}
+export function nextTrack(track:Track,mode:RepeatMode,range?:PlaybackRange):Track|undefined{
+ const i=byKey.get(track.key);if(i===undefined||tracks[i].page!==track.page)return;
+ const first=range?.first??0,last=range?.last??tracks.length-1;
+ if(i<first||i>last)return;
  if(mode==='verse')return tracks[i];
- const next=tracks[i+1];if(mode==='page'&&next?.page!==track.page)return pageTracks(track.page)[0];
- return next;
+ if(mode==='page'||mode==='surah'){
+  const group=mode==='page'?pageTracks(track.page):surahTracks(surahFor(track.key));
+  const start=Math.max(first,byKey.get(group[0].key)!);
+  const end=Math.min(last,byKey.get(group.at(-1)!.key)!);
+  return tracks[i>=end?start:i+1];
+ }
+ return i<last?tracks[i+1]:undefined;
 }
