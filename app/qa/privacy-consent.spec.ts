@@ -23,8 +23,12 @@ test('explicit consent gates state and can be withdrawn without deleting data',a
  await expect(page.locator('.mushaf-sheet')).toHaveCount(0);
  await page.evaluate(async()=>{await caches.open('rihla-v4-api-v1');await caches.open('unrelated-consent-test')});
  page.once('dialog',d=>d.accept());
- await page.getByRole('button',{name:'حذف بيانات رحلة المحلية دون موافقة جديدة'}).click();
- await expect.poll(()=>page.evaluate(()=>localStorage.getItem('rihla-v4-consent-test'))).toBeNull();
+ await Promise.all([
+  page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),
+  page.getByRole('button',{name:'حذف بيانات رحلة المحلية دون موافقة جديدة'}).click()
+ ]);
+ await expect(page.getByRole('heading',{name:'رحلة — خصوصيتك'})).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('rihla-v4-consent-test'))).toBeNull();
  expect(await page.evaluate(()=>caches.keys())).not.toContain('rihla-v4-api-v1');
  expect(await page.evaluate(()=>caches.keys())).toContain('unrelated-consent-test');
 });
