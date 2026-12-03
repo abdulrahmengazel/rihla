@@ -1,0 +1,62 @@
+import {test,expect} from '@playwright/test';
+const origin='https://abdulrahmengazel.github.io';
+const consent='rihla-v4-religious-consent-v1';
+const pageKey='rihla-mushaf-preview-page';
+const migrationKey='rihla-mushaf-legacy-migrated-v1';
+const range=process.env.RIHLA_P0_RANGE;
+let pages=[1,2,604];
+if(range){
+ const m=/^(\d+)-(\d+)$/.exec(range);
+ if(!m||Number(m[1])<1||Number(m[2])>604||Number(m[1])>Number(m[2])||Number(m[2])-Number(m[1])+1>50)throw Error('Use a bounded page range (1–604, at most 50 pages per run)');
+ pages=Array.from({length:Number(m[2])-Number(m[1])+1},(_,i)=>Number(m[1])+i);
+}
+for(const n of pages)test('integrated P0 page '+n,async({page,baseURL},info)=>{
+ // Serve the candidate's local built assets at the app's own production origin
+ // in the isolated browser only. Actual QF API and fonts remain live and unmocked.
+ await page.route(origin+'/rihla/**',async route=>{
+  const url=new URL(route.request().url());
+  const local=new URL(url.pathname.slice('/rihla'.length)+url.search,baseURL);
+  const response=await route.fetch({url:local.href});
+  await route.fulfill({response});
+ });
+ const legacy=[];
+ page.on('request',r=>{if(/quran-qcf4|qpc-v4-mushaf-bundle/i.test(r.url()))legacy.push(r.url())});
+ await page.addInitScript(({consent,pageKey,migrationKey,n})=>{
+  localStorage.setItem(consent,'accepted');
+  localStorage.setItem(pageKey,String(n));
+  localStorage.setItem(migrationKey,'1');
+  localStorage.setItem('rihla-mushaf-tajweed-v1','on');
+  localStorage.setItem('rihla-mushaf-preview-theme-v1','light');
+ },{consent,pageKey,migrationKey,n});
+ const responsePromise=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/mushaf/'+n,{timeout:60000});
+ await page.goto(origin+'/rihla/mushaf-preview.html?source=qf&integrated=1');
+ const response=await responsePromise;
+ expect(response.ok()).toBe(true);
+ const payload=await response.json();
+ expect(payload).toMatchObject({source:'quran-foundation',mushaf:19,page:n});
+ const sheet=page.locator('.mushaf-sheet[data-independent="true"][data-quran-source="quran-foundation"][data-page="'+n+'"]');
+ await expect(sheet).toBeVisible({timeout:60000});
+ await expect(sheet.locator('.mushaf-line')).toHaveCount(n<=2?8:15);
+ const glyphs=sheet.locator('.mushaf-glyph[data-verse]');
+ await expect(glyphs).toHaveCount(payload.words.length);
+ const actual=await glyphs.evaluateAll(nodes=>nodes.map(el=>({key:el.getAttribute('data-verse'),line:Number(el.closest('.mushaf-line').getAttribute('data-line')),char:el.querySelector('.mushaf-glyph-ink').textContent})));
+ expect(actual).toEqual(payload.words.map(w=>({key:w.key,line:w.line,char:w.kind==='end'?w.text:String.fromCodePoint(...w.codes)})));
+ const ends=await sheet.locator('.mushaf-glyph[role=button]').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('data-verse')));
+ expect(ends).toEqual(payload.words.filter(w=>w.kind==='end').map(w=>w.key));
+ expect(await page.evaluate(n=>['rihla-qf-color-'+n,'rihla-qf-uthmanic','rihla-qf-surah-names'].every(name=>Array.from(document.fonts).some(f=>f.family===name&&f.status==='loaded')),n)).toBe(true);
+ const geometry=()=>sheet.locator('.mushaf-glyph').evaluateAll(nodes=>nodes.map(el=>{const a=el.getBoundingClientRect();const b=el.closest('.mushaf-line').getBoundingClientRect();return {x:Math.round(a.x*10)/10,y:Math.round(a.y*10)/10,w:Math.round(a.width*10)/10,h:Math.round(a.height*10)/10,contained:a.width>0&&a.height>0&&a.left>=b.left-2&&a.right<=b.right+2}}));
+ await expect.poll(async()=> (await geometry()).every(g=>g.contained)).toBe(true);
+ const before=await geometry();
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ await page.getByRole('button',{name:'إيقاف التجويد الملون',exact:true}).click();
+ await expect(sheet).toHaveAttribute('data-tajweed-mode','plain');
+ await expect(sheet.locator('[data-tajweed=true]')).toHaveCount(0);
+ await expect.poll(geometry).toEqual(before);
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ await page.getByRole('button',{name:'تفعيل التجويد الملون',exact:true}).click();
+ await expect(sheet).toHaveAttribute('data-tajweed-mode','color');
+ await expect.poll(geometry).toEqual(before);
+ expect(legacy).toEqual([]);
+ await info.attach('page-evidence',{body:JSON.stringify({page:n,project:info.project.name,words:actual.length,ends,lines:n<=2?8:15,fontsLoaded:true,tajweedGeometryStable:true,legacyRequests:legacy.length}),contentType:'application/json'});
+ if(!range)await info.attach('candidate-page',{body:await sheet.screenshot(),contentType:'image/png'});
+});
