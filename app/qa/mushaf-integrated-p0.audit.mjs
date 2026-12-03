@@ -48,7 +48,10 @@ for(const n of pages)test('integrated P0 page '+n,async({page,baseURL},info)=>{
  const outside=()=>sheet.locator('.mushaf-glyph').evaluateAll(nodes=>nodes.flatMap((el,index)=>{
   const a=el.getBoundingClientRect(),row=el.closest('.mushaf-line'),b=row.getBoundingClientRect(),inner=el.parentElement,ink=el.firstElementChild;
   if(a.width>0&&a.height>0&&a.left>=b.left-2&&a.right<=b.right+2)return [];
-  return [{index,verse:el.getAttribute('data-verse'),line:row.getAttribute('data-line'),width:a.width,height:a.height,leftOverflow:b.left-a.left,rightOverflow:a.right-b.right,rowWidth:b.width,innerWidth:inner.offsetWidth,transform:getComputedStyle(inner).transform,inkWidth:ink.getBoundingClientRect().width}];
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),style=getComputedStyle(ink);
+  ctx.font=style.fontSize+' '+style.fontFamily;
+  const metrics=ctx.measureText(ink.textContent);
+  return [{codes:Array.from(ink.textContent,c=>c.codePointAt(0).toString(16)),font:style.fontFamily,advance:metrics.width,inkLeft:metrics.actualBoundingBoxLeft,inkRight:metrics.actualBoundingBoxRight,inkAscent:metrics.actualBoundingBoxAscent,inkDescent:metrics.actualBoundingBoxDescent,index,verse:el.getAttribute('data-verse'),line:row.getAttribute('data-line'),width:a.width,height:a.height,leftOverflow:b.left-a.left,rightOverflow:a.right-b.right,rowWidth:b.width,innerWidth:inner.offsetWidth,transform:getComputedStyle(inner).transform,inkWidth:ink.getBoundingClientRect().width}];
  }));
  await expect.poll(outside,{message:'Every glyph must have a positive box contained within its line'}).toEqual([]);
  const before=await geometry();
