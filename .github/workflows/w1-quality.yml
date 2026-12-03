@@ -2,6 +2,9 @@ name: W1 quality checks
 on:
   push:
     branches: [engineering/w1-stabilization]
+    paths:
+      - 'app/**'
+      - '.github/workflows/**'
   pull_request:
     branches: [redesign/design-system-v2]
     paths:
@@ -77,7 +80,7 @@ jobs:
         env:
           VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
       - run: npx playwright install --with-deps chromium webkit
-      - name: Audit pages 1, 2 and 604 on both engines and viewports
+      - name: Audit pages 1, 2, 11 and 604 on both engines and viewports
         run: npx playwright test --config=playwright.p0.config.ts
       - uses: actions/upload-artifact@v4
         if: always()
