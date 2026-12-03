@@ -94,7 +94,7 @@ test('export and restore independent reader on a clean device without resurrecti
   await restored.reload();
   await restored.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
   restored.once('dialog',d=>d.accept());
-  await restored.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:bytes});
+  await Promise.all([restored.waitForEvent('framenavigated',{predicate:frame=>frame===restored.mainFrame()}),restored.locator('input[type=file]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:bytes})]);
   await expect(restored.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true})).toBeVisible();
   await expect.poll(()=>restored.evaluate(keys=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),Object.keys(readerExtras))).toEqual(readerExtras);
   await restored.route('**/api/mushaf/*',r=>r.fulfill({status:503,body:'{}'}));
@@ -128,7 +128,8 @@ test('legacy V1 backup restores and migrates reader data once without duplicate 
  await page.evaluate(values=>{for(const [k,v] of Object.entries(values))localStorage.setItem(k,v)},readerExtras);
  await page.getByRole('navigation').getByRole('button',{name:'المزيد',exact:true}).click();
  page.once('dialog',d=>d.accept());
- await page.locator('input[type=file]').setInputFiles({name:'legacy-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await Promise.all([page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),page.locator('input[type=file]').setInputFiles({name:'legacy-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))})]);
+ await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('rihla-mushaf-legacy-migrated-v1'))).toBeNull();
  await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,body:'{}'}));
  await page.goto('/?section=quran');
