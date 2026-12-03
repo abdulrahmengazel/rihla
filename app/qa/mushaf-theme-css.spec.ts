@@ -19,3 +19,46 @@ test('official monochrome page follows theme without changing glyph geometry; co
  await theme('system');await page.emulateMedia({colorScheme:'dark'});await expect(sheet).toHaveCSS('background-color','rgb(32, 35, 29)');await expect(ink).toHaveCSS('filter','brightness(0) invert(1)');
  await sheet.evaluate(el=>el.setAttribute('data-tajweed-mode','color'));await expect(sheet).toHaveCSS('background-color','rgb(255, 255, 255)');await expect(ink).toHaveCSS('filter','none');
 });
+
+test('mobile reader uses available height and opens drawer without focusing an input',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:''}));
+ await page.goto('/mushaf-preview.html?source=qf&integrated=1');
+ await expect(page.getByRole('alert')).toBeVisible();
+ const menu=page.getByRole('button',{name:'فتح التنقل'});
+ await menu.click();
+ await expect(page.getByRole('button',{name:'إغلاق',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.activeElement instanceof HTMLInputElement)).toBe(false);
+ const input=page.getByLabel('رقم الصفحة');
+ await input.click();
+ await expect(input).toBeFocused();
+ await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+ // CSS sizing contract independent of remote font availability.
+ await page.locator('.mushaf-preview-reading').evaluate(el=>{
+  const sheet=document.createElement('article');sheet.className='mushaf-sheet';sheet.dataset.independent='true';sheet.dataset.tajweedMode='plain';sheet.style.setProperty('--mushaf-lines','15');
+  sheet.innerHTML='<header class="mushaf-sheet-meta">Test</header><div class="mushaf-lines"></div><footer class="mushaf-sheet-meta">1</footer>';
+  const status=document.createElement('p');status.className='mushaf-tajweed-status';status.textContent='Test';
+  el.replaceChildren(sheet,status);
+ });
+ const sheet=page.locator('.mushaf-sheet');
+ const box=await sheet.boundingBox();
+ const section=await page.locator('.mushaf-preview-reading').boundingBox();
+ expect(box).not.toBeNull();expect(section).not.toBeNull();
+ expect(box!.width).toBeGreaterThanOrEqual(384);
+ expect(box!.height).toBeGreaterThan(600);
+ expect(Math.abs(box!.y-section!.y)).toBeLessThanOrEqual(3);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('official page data and fonts start loading in parallel',async({page})=>{
+ let apiStarted=false,fontStarted=false;
+ let release!:()=>void;
+ const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route('**/api/mushaf/*',async r=>{apiStarted=true;await gate;await r.abort().catch(()=>{})});
+ await page.route('https://verses.quran.foundation/**',async r=>{fontStarted=true;await gate;await r.abort().catch(()=>{})});
+ try{
+  await page.goto('/mushaf-preview.html?independent=1');
+  await expect.poll(()=>apiStarted&&fontStarted).toBe(true);
+ }finally{release()}
+ await expect(page.getByRole('alert')).toBeVisible();
+});
