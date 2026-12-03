@@ -1,11 +1,21 @@
-import {test,expect} from '@playwright/test';
+import {test,expect,type Page} from '@playwright/test';
 import {mushafIndex,searchIndex,isIndexEntryOnPage} from '../src/quran/mushaf-index';
-import {tracks,pageTracks,nextTrack,recitationUrl} from '../src/quran/mushaf-audio-data';
+import {tracks,pageTracks,nextTrack,recitationUrl,surahTracks,playbackRange,SURAH_VERSE_COUNTS} from '../src/quran/mushaf-audio-data';
 import {readMushafBookmarks,writeMushafBookmarks,BOOKMARK_KEY} from '../src/quran/mushaf-bookmarks';
 import {tafsirUrl,validateTafsir} from '../src/quran/mushaf-tafsir';
 import {readMushafTheme,writeMushafTheme,THEME_KEY} from '../src/quran/mushaf-theme';
 import {fontUrl} from '../src/quran/mushaf-fonts';
 test.use({serviceWorkers:'block'});
+async function mockAudio(page:Page){
+ await page.addInitScript(()=>{
+  const player:HTMLAudioElement[]=[];
+  const w=window as typeof window&{testAudio:HTMLAudioElement[]};w.testAudio=player;
+  window.Audio=function(){const a=document.createElement('audio');let src='';Object.defineProperty(a,'src',{get:()=>src,set:(value:string)=>{src=value}});Object.defineProperty(a,'play',{value:()=>{a.dispatchEvent(new Event('playing'));return Promise.resolve()}});Object.defineProperty(a,'pause',{value:()=>{a.dispatchEvent(new Event('pause'))}});Object.defineProperty(a,'load',{value:()=>{}});player.push(a);return a} as unknown as typeof Audio;
+ });
+}
+const currentAudio=(page:Page)=>page.evaluate(()=>(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)?.src);
+const emitAudio=(page:Page,type:string)=>page.evaluate(t=>{const a=(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)!;a.dispatchEvent(new Event(t))},type);
+
 test('QCF4 font addresses follow source naming and reject unknown fonts',()=>{
  expect(fontUrl('QCF4_Hafs_01')).toContain('/QCF4_Hafs_01_W.woff2');
  expect(fontUrl('QCF4_QBSML')).toContain('/QCF4_QBSML.woff2');
@@ -81,17 +91,13 @@ test('recitation uses canonical verse order, exact filenames and bounded repeat'
  expect(nextTrack(tracks.at(-1)!,'none')).toBeUndefined();expect(pageTracks(604).at(-1)?.key).toBe('114:6');
 });
 test('audio player repeats, advances, retries and stops on manual navigation',async({page})=>{
- await page.addInitScript(()=>{
-  const player:HTMLAudioElement[]=[];
-  const w=window as typeof window&{testAudio:HTMLAudioElement[]};w.testAudio=player;
-  window.Audio=function(){const a=document.createElement('audio');let src='';Object.defineProperty(a,'src',{get:()=>src,set:(value:string)=>{src=value}});Object.defineProperty(a,'play',{value:()=>{a.dispatchEvent(new Event('playing'));return Promise.resolve()}});Object.defineProperty(a,'pause',{value:()=>{a.dispatchEvent(new Event('pause'))}});Object.defineProperty(a,'load',{value:()=>{}});player.push(a);return a} as unknown as typeof Audio;
- });
+ await mockAudio(page);
  await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/pages/**',r=>r.fulfill({status:503,body:''}));
   await page.goto('/mushaf-preview.html');
  await page.getByText('التلاوة · المنشاوي المعلم',{exact:true}).click();
- await page.getByRole('button',{name:'استماع للصفحة'}).click();
- const emit=(type:string)=>page.evaluate(t=>{const a=(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)!;a.dispatchEvent(new Event(t))},type);
- const current=()=>page.evaluate(()=>(window as typeof window&{testAudio:HTMLAudioElement[]}).testAudio.at(-1)?.src);
+ await page.getByRole('button',{name:'تلاوة مستمرة',exact:true}).click();
+ const emit=(type:string)=>emitAudio(page,type);
+ const current=()=>currentAudio(page);
  await expect.poll(current).toContain('001001.mp3');
  await page.getByLabel('التكرار').selectOption('verse');await emit('ended');await expect.poll(current).toContain('001001.mp3');
  await page.getByLabel('التكرار').selectOption('page');for(let i=0;i<7;i++)await emit('ended');await expect.poll(current).toContain('001001.mp3');
@@ -174,4 +180,57 @@ test('download range saves validated page, fonts and tafsir locally and can clea
  await page.locator('[data-verse="2:6"]').first().dispatchEvent('contextmenu');await page.getByRole('button',{name:'التفسير الميسر',exact:true}).click();await expect(page.getByText('offline fixture tafsir')).toBeVisible();await page.getByRole('button',{name:'إغلاق',exact:true}).click();
  await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'التنزيل دون إنترنت',exact:true}).click();await page.getByRole('button',{name:'حذف المحتوى المخزن'}).click();await page.getByRole('button',{name:'تأكيد الحذف'}).click();await expect(page.getByText('حُذف المحتوى المخزن فقط.')).toBeVisible();
  expect(await page.evaluate(async()=>{const keys=await caches.keys();return (await Promise.all(keys.filter(k=>k.startsWith('rihla-mushaf-')).map(async k=>(await (await caches.open(k)).keys()).length))).reduce((a,b)=>a+b,0)})).toBe(0);
+});
+
+test('all 114 surahs have exact playback boundaries and repeat starts',()=>{
+ for(let s=1;s<=114;s++){
+  const group=surahTracks(s);
+  expect(group).toHaveLength(SURAH_VERSE_COUNTS[s-1]);
+  expect(group[0].key).toBe(s+':1');
+  const last=group.at(-1)!;
+  expect(last.key).toBe(s+':'+SURAH_VERSE_COUNTS[s-1]);
+  const bounds=playbackRange(group[0],'surah')!;
+  expect(nextTrack(last,'none',bounds)).toBeUndefined();
+  expect(nextTrack(last,'surah',bounds)).toEqual(group[0]);
+  const tail=playbackRange(last,'surah-tail')!;
+  expect(nextTrack(last,'none',tail)).toBeUndefined();
+  expect(nextTrack(last,'verse',tail)).toEqual(last);
+  for(let i=0;i<group.length-1;i++)expect(nextTrack(group[i],'none',bounds)).toEqual(group[i+1]);
+ }
+ expect(surahTracks(0)).toEqual([]);expect(surahTracks(115)).toEqual([]);
+ const page=pageTracks(2),bounds=playbackRange(page[0],'page')!;
+ expect(nextTrack(page.at(-1)!,'none',bounds)).toBeUndefined();
+ expect(nextTrack(page.at(-1)!,'page',bounds)).toEqual(page[0]);
+ const single=trackFor('2:6')!;
+ expect(nextTrack(single,'none',playbackRange(single,'verse'))).toBeUndefined();
+ expect(nextTrack(single,'none',playbackRange(single,'surah-tail'))?.key).toBe('2:7');
+});
+test('surah playback begins at the first verse, advances pages and stops or repeats at the chapter boundary',async({page})=>{
+ await mockAudio(page);
+ await page.route('**/api/mushaf/*',r=>r.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:''}));
+ await page.goto('/mushaf-preview.html?source=qf&integrated=1');
+ await page.locator('.mushaf-audio summary').click();
+ await page.getByLabel('السورة',{exact:true}).selectOption('2');
+ await page.getByRole('button',{name:'استماع للسورة كاملة',exact:true}).click();
+ await expect.poll(()=>currentAudio(page)).toContain('002001.mp3');
+ for(let i=0;i<5;i++)await emitAudio(page,'ended');
+ await expect.poll(()=>currentAudio(page)).toContain('002006.mp3');
+ await expect.poll(()=>page.evaluate(()=>localStorage.getItem('rihla-mushaf-preview-page'))).toBe('3');
+ await page.getByRole('button',{name:'إيقاف التلاوة',exact:true}).click();
+ await page.getByLabel('السورة',{exact:true}).selectOption('112');
+ await page.getByRole('button',{name:'استماع للسورة كاملة',exact:true}).click();
+ await expect.poll(()=>currentAudio(page)).toContain('112001.mp3');
+ for(let i=0;i<3;i++)await emitAudio(page,'ended');
+ await expect.poll(()=>currentAudio(page)).toContain('112004.mp3');
+ await emitAudio(page,'ended');
+ await expect(page.getByRole('button',{name:'إيقاف التلاوة',exact:true})).toHaveCount(0);
+ await expect.poll(()=>currentAudio(page)).toContain('112004.mp3');
+ await page.getByLabel('السورة',{exact:true}).selectOption('112');
+ await page.getByRole('button',{name:'استماع للسورة كاملة',exact:true}).click();
+ await page.getByLabel('التكرار',{exact:true}).selectOption('surah');
+ for(let i=0;i<4;i++)await emitAudio(page,'ended');
+ await expect.poll(()=>currentAudio(page)).toContain('112001.mp3');
+ await page.getByLabel('التكرار',{exact:true}).selectOption('none');
+ for(let i=0;i<4;i++)await emitAudio(page,'ended');
+ await expect(page.getByRole('button',{name:'إيقاف التلاوة',exact:true})).toHaveCount(0);
 });
