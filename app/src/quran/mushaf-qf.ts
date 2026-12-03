@@ -86,14 +86,24 @@ export async function loadOfficialPage(primary:MushafPage,signal?:AbortSignal):P
  return prepareOfficialFonts(n,lines,signal);
 }
 export async function loadIndependentOfficialPage(page:number,signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
- const payload=await fetchOfficialPage(page,signal);
- return prepareOfficialFonts(page,independentOfficialLines(page,payload),signal);
+ // Validate the endpoint before starting the font requests.
+ qfEndpoint('/api/mushaf/'+page);
+ const controller=new AbortController();
+ const requestSignal=signal?AbortSignal.any([signal,controller.signal]):controller.signal;
+ try{
+  const [payload,faces]=await Promise.all([fetchOfficialPage(page,requestSignal),fetchOfficialFonts(page,requestSignal)]);
+  requestSignal.throwIfAborted();
+  return {lines:independentOfficialLines(page,payload),faces};
+ }finally{controller.abort()}
 }
 async function prepareOfficialFonts(n:number,lines:ColoredLine[],signal?:AbortSignal):Promise<{lines:ColoredLine[];faces:FontFace[]}>{
- const faces=await Promise.all([
+ const faces=await fetchOfficialFonts(n,signal);
+ signal?.throwIfAborted();return {lines,faces};
+}
+function fetchOfficialFonts(n:number,signal?:AbortSignal):Promise<FontFace[]>{
+ return Promise.all([
   officialColorFont(n,signal),
   font(unicode,fontBase+'hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2',signal),
   font(names,fontBase+'surah-names/v1/sura_names.woff2',signal)
  ]);
- signal?.throwIfAborted();return {lines,faces};
 }
