@@ -1,0 +1,60 @@
+name: W1 official glyph diagnostic
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - '.github/workflows/w1-glyph-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'fonttools[woff]==4.61.1'
+      - name: Inspect exact verified page 11 font and source code identity
+        env:
+          PUBLIC_BASE: ${{ vars.VITE_QF_API_BASE }}
+        run: |
+          python - <<'PY'
+          from fontTools.ttLib import TTFont
+          from fontTools.pens.boundsPen import BoundsPen
+          import hashlib, io, json, os, re, urllib.request, unicodedata
+          from pathlib import Path
+          def get(url,headers={}):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Rihla-W1-audit/1',**headers}),timeout=25) as r:
+                  return r.read()
+          rev=re.findall(r'"([a-f0-9]{40})"',Path('app/src/quran/mushaf-qf-font-hashes.ts').read_text())[10]
+          raw=get('https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p11.woff2?rihla_rev='+rev)
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==rev
+          font=TTFont(io.BytesIO(raw))
+          cmap=font.getBestCmap()
+          glyphset=font.getGlyphSet()
+          print('font tables',list(font.keys()),'unitsPerEm',font['head'].unitsPerEm)
+          payload=json.loads(get(os.environ['PUBLIC_BASE'].rstrip('/')+'/api/mushaf/11',{'Origin':'https://abdulrahmengazel.github.io'}))
+          assert payload['mushaf']==19 and payload['page']==11
+          matches=[i for i,w in enumerate(payload['words']) if 0xfc84 in w['codes']]
+          print('source occurrences',matches)
+          assert matches
+          for i in matches:
+              for w in payload['words'][max(0,i-1):i+2]:
+                  print('source identity',w['key'],w['position'],w['line'],w['kind'],[hex(c) for c in w['codes']])
+          for cp in [0xfc84,*[ord(c) for c in unicodedata.normalize('NFKC',chr(0xfc84))]]:
+              print('code',hex(cp),unicodedata.name(chr(cp),'unknown'))
+              for t in font['cmap'].tables:
+                  print('cmap',t.platformID,t.platEncID,t.format,t.cmap.get(cp))
+              g=cmap.get(cp)
+              if g:
+                  pen=BoundsPen(glyphset)
+                  glyphset[g].draw(pen)
+                  print('glyph',g,'hmtx',font['hmtx'][g],'outline bounds',pen.bounds)
+                  colr=font['COLR'].table
+                  record=next((r for r in colr.BaseGlyphList.BaseGlyphPaintRecord if r.BaseGlyph==g),None)
+                  print('COLR paint',record.Paint.Format if record else None)
+          PY
