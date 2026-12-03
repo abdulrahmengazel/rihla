@@ -51,7 +51,8 @@ body:has(.mushaf-preview[data-theme=dark]){background:#191b17;color:#eee6d2}
 .mushaf-preview .mushaf-sheet[data-tajweed-mode=color]{background:#fff;color:#222;color-scheme:light}.mushaf-sheet[data-tajweed-mode=color] .mushaf-glyph{white-space:pre;font-palette:normal}.mushaf-tajweed-status{margin:3px 12px;text-align:center;font-size:.78rem;line-height:1.4}.mushaf-tajweed-status button{min-height:32px}.mushaf-preview-reading:has(.mushaf-tajweed-status){grid-template-rows:minmax(0,1fr) auto}.mushaf-theme-picker p{font-size:.82rem;line-height:1.5}
 
 /* Keep the exact verified official glyphs, metrics and page layout in both modes. Apply monochrome only to ink, not selection or playback highlights. */
-.mushaf-preview .mushaf-sheet[data-independent=true]{background:#fff;color:#222;color-scheme:light}
 .mushaf-sheet[data-independent=true] .mushaf-glyph{white-space:pre;font-palette:normal}
-.mushaf-sheet[data-independent=true][data-tajweed-mode=plain] .mushaf-glyph-ink{display:inline-block;filter:brightness(0)}
+.mushaf-sheet[data-independent=true][data-tajweed-mode=plain] .mushaf-glyph-ink{display:inline-block;filter:var(--reader-monochrome-filter,brightness(0))}
+.mushaf-preview[data-theme=dark]{--reader-monochrome-filter:brightness(0) invert(1)}
+@media(prefers-color-scheme:dark){.mushaf-preview[data-theme=system]{--reader-monochrome-filter:brightness(0) invert(1)}}
 .mushaf-sheet[data-independent=true][data-tajweed-mode=color] .mushaf-glyph-ink{display:inline-block}
