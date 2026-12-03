@@ -53,6 +53,40 @@ for(const n of pages)test('integrated P0 page '+n,async({page,baseURL},info)=>{
   const metrics=ctx.measureText(ink.textContent);
   return [{codes:Array.from(ink.textContent,c=>c.codePointAt(0).toString(16)),font:style.fontFamily,advance:metrics.width,inkLeft:metrics.actualBoundingBoxLeft,inkRight:metrics.actualBoundingBoxRight,inkAscent:metrics.actualBoundingBoxAscent,inkDescent:metrics.actualBoundingBoxDescent,index,verse:el.getAttribute('data-verse'),line:row.getAttribute('data-line'),width:a.width,height:a.height,leftOverflow:b.left-a.left,rightOverflow:a.right-b.right,rowWidth:b.width,innerWidth:inner.offsetWidth,transform:getComputedStyle(inner).transform,inkWidth:ink.getBoundingClientRect().width}];
  }));
+ if(n===11&&info.project.name.startsWith('webkit')){
+  // Diagnostic only: keep all source codepoints, verify the actual renderer after reverting styles.
+  const variants=await sheet.locator('.mushaf-glyph[data-verse="2:73"]').evaluateAll(nodes=>{
+   const glyph=nodes.find(el=>el.textContent===String.fromCodePoint(0xfc84));
+   if(!glyph)return [{error:'Source identity missing'}];
+   const ink=glyph.firstElementChild;
+   const results=[];
+   const cases=[
+    ['baseline',{}],
+    ['no-kerning',{'font-kerning':'none'}],
+    ['no-ligatures',{'font-variant-ligatures':'none'}],
+    ['no-positioning',{'font-feature-settings':'"kern" 0, "mark" 0, "mkmk" 0, "curs" 0, "dist" 0'}],
+    ['no-substitution',{'font-feature-settings':'"ccmp" 0, "liga" 0, "clig" 0, "rlig" 0, "calt" 0'}],
+    ['ltr',{'direction':'ltr','unicode-bidi':'isolate'}],
+    ['bidi-override',{'direction':'ltr','unicode-bidi':'bidi-override'}],
+    ['geometric-precision',{'text-rendering':'geometricPrecision'}],
+    ['optimize-speed',{'text-rendering':'optimizeSpeed'}],
+    ['horizontal-writing',{'writing-mode':'horizontal-tb','text-orientation':'mixed'}],
+    ['font-language-default',{'font-language-override':'normal'}],
+    ['inline',{'display':'inline'}],
+    ['no-font-synthesis',{'font-synthesis':'none'}]
+   ];
+   const oldGlyph=glyph.getAttribute('style'),oldInk=ink.getAttribute('style');
+   for(const [name,styles] of cases){
+    for(const [key,value] of Object.entries(styles)){glyph.style.setProperty(key,value);ink.style.setProperty(key,value)}
+    const rect=ink.getBoundingClientRect();
+    results.push({name,width:rect.width,height:rect.height});
+    if(oldGlyph===null)glyph.removeAttribute('style');else glyph.setAttribute('style',oldGlyph);
+    if(oldInk===null)ink.removeAttribute('style');else ink.setAttribute('style',oldInk);
+   }
+   return results;
+  });
+  console.log('W1_GLYPH_VARIANTS '+JSON.stringify(variants));
+ }
  await expect.poll(outside,{message:'Every glyph must have a positive box contained within its line'}).toEqual([]);
  const before=await geometry();
  await page.getByRole('button',{name:'فتح التنقل'}).click();
