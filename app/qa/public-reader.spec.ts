@@ -7,17 +7,32 @@ test('Quran opens official full-page reader directly and never falls back to car
  await page.goto('/');
  await page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1$/);
- await expect(page.getByRole('button',{name:'عودة إلى رحلة'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'فتح التنقل'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'عودة إلى رحلة'})).toHaveCount(0);
+ await expect(page.locator('.mushaf-preview-toolbar,.mushaf-tajweed-status')).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'التالي',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'السابق',exact:true})).toHaveCount(0);
  await expect(page.getByText('تعذر التحقق من الصفحة الرسمية.')).toBeVisible();
  await expect(page.locator('.mushaf-sheet,.rds-template-reader')).toHaveCount(0);
  await expect(page.getByLabel('البحث عن سورة')).toHaveCount(0);
  await expect(page.getByRole('button',{name:/القراءة النصية/})).toHaveCount(0);
  expect(oldRequests).toEqual([]);
- await page.getByRole('button',{name:'عودة إلى رحلة'}).click();
+ await page.goBack();
  await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toBeVisible();
  await expect(page).not.toHaveURL(/section=quran|mushaf-preview/);
+ await page.getByRole('navigation').getByRole('button',{name:'رحلتي',exact:true}).click();
+ await page.getByRole('navigation').getByRole('button',{name:'القرآن',exact:true}).click();
+ await page.goBack();
+ await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toHaveAttribute('aria-current','page');
+ await page.getByRole('button',{name:'فتح المصحف',exact:true}).click();
+ await expect(page.getByRole('button',{name:'فتح التنقل'})).toBeVisible();
+ await page.goBack();
+ await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toHaveAttribute('aria-current','page');
  await page.goto('/?section=quran');
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1$/);
+ await page.getByRole('button',{name:'فتح التنقل'}).click();
+ await page.getByRole('button',{name:'عودة إلى رحلة'}).click();
+ await expect(page.getByRole('navigation').getByRole('button',{name:'اليوم',exact:true})).toBeVisible();
 });
 
 test('official Tajweed toggle is enabled and persists across reload',async({page})=>{
