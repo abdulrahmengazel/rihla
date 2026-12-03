@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {mushafIndex,searchIndex,isIndexEntryOnPage} from '../src/quran/mushaf-index';
-import {tracks,pageTracks,nextTrack,recitationUrl,surahTracks,playbackRange,SURAH_VERSE_COUNTS} from '../src/quran/mushaf-audio-data';
+import {tracks,pageTracks,nextTrack,recitationUrl,trackFor,surahTracks,playbackRange,SURAH_VERSE_COUNTS} from '../src/quran/mushaf-audio-data';
 import {readMushafBookmarks,writeMushafBookmarks,BOOKMARK_KEY} from '../src/quran/mushaf-bookmarks';
 import {tafsirUrl,validateTafsir} from '../src/quran/mushaf-tafsir';
 import {readMushafTheme,writeMushafTheme,THEME_KEY} from '../src/quran/mushaf-theme';
@@ -123,6 +123,7 @@ test('tafsir and bookmark data reject unknown verses and wrong editions',()=>{
  expect(readMushafBookmarks(storage)).toEqual(['2:6']);writeMushafBookmarks(storage,['2:6','1:1']);expect(readMushafBookmarks(storage)).toEqual(['2:6','1:1']);expect(()=>writeMushafBookmarks(storage,['1:8'])).toThrow();
 });
 test('long press opens verse options, validates tafsir, and bookmarks survive reload',async({page})=>{
+ await mockAudio(page);
  await page.addInitScript(()=>{localStorage.setItem('rihla-mushaf-preview-page','3');window.FontFace=class{status='loaded';load(){return Promise.resolve(this)}} as unknown as typeof FontFace;Object.defineProperty(document.fonts,'add',{value:()=>document.fonts})});
  const data={page:3,font:'QCF4_Hafs_01',surahs:[{id:2,name:'fixture',name_arabic:'fixture',verse_start:6,verse_end:6}],lines:Array.from({length:15},(_,i)=>({line:i+1,words:[{code:0xf100+i,char:String.fromCodePoint(0xf100+i),font:'QCF4_Hafs_01',text:'fixture',type:i===14?'end':'word',verse_key:'2:6',position:i+1}]}))};
  await page.route('https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/pages/**',r=>r.fulfill({json:data,headers:{'access-control-allow-origin':'*'}}));
@@ -145,6 +146,12 @@ test('long press opens verse options, validates tafsir, and bookmarks survive re
  await page.getByRole('button',{name:/البقرة · الآية 6 · صفحة 3/}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await expect(page.locator('[data-selected="true"]')).toHaveCount(15);
  await page.getByRole('button',{name:'فتح التنقل'}).click();await page.getByRole('button',{name:'العلامات المرجعية (1)'}).click();await page.getByRole('button',{name:/حذف البقرة/}).click();
  await expect(page.getByText('لا توجد آيات محفوظة.')).toBeVisible();expect(await page.evaluate(key=>localStorage.getItem(key),BOOKMARK_KEY)).toBe('[]');
+ await page.getByRole('button',{name:'إغلاق',exact:true}).click();
+ await page.locator('[data-verse="2:6"]').first().dispatchEvent('contextmenu');
+ await page.getByRole('button',{name:'استماع من الآية حتى نهاية السورة',exact:true}).click();
+ await expect.poll(()=>currentAudio(page)).toContain('002006.mp3');
+ await emitAudio(page,'ended');
+ await expect.poll(()=>currentAudio(page)).toContain('002007.mp3');
 });
 
 test('reader theme validates saved preference and falls back safely',()=>{
