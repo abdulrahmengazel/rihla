@@ -31,7 +31,7 @@ jobs:
         working-directory: app
         env:
           VITE_QF_API_BASE: ${{ steps.quran.outputs.base }}
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
         working-directory: app
       - run: node --test qa/*.test.mjs
         working-directory: app
@@ -41,6 +41,11 @@ jobs:
       - name: Required live provider checks
         run: npm run test:e2e:live
         working-directory: app
+      - name: Require live integrated Quran rendering on both browser engines
+        working-directory: app
+        env:
+          RIHLA_P0_METADATA_ONLY: '1'
+        run: npx playwright test --config=playwright.p0.config.ts --reporter=line
       - uses: actions/upload-artifact@v4
         if: always()
         with:
