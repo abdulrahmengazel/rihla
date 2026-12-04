@@ -1,4 +1,6 @@
 name: W1 integrated P0 full browser audit
+# Resume full audit after the verified FC84 page-11 regression passes.
+# One range at a time to limit load on the official provider.
 on:
   push:
     branches: [engineering/w1-stabilization]
