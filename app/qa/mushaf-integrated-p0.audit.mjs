@@ -86,5 +86,5 @@ for(const n of pages)test('integrated P0 page '+n,async({page,baseURL},info)=>{
  await expect.poll(geometry).toEqual(before);
  expect(legacy).toEqual([]);
  await info.attach('page-evidence',{body:JSON.stringify({page:n,project:info.project.name,words:actual.length,ends,lines:n<=2?8:15,fontsLoaded:true,tajweedGeometryStable:true,legacyRequests:legacy.length}),contentType:'application/json'});
- if(!range)await info.attach('candidate-page',{body:await sheet.screenshot(),contentType:'image/png'});
+ if(!range&&process.env.RIHLA_P0_METADATA_ONLY!=='1')await info.attach('candidate-page',{body:await sheet.screenshot(),contentType:'image/png'});
 });
