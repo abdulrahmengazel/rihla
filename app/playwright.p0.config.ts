@@ -6,7 +6,7 @@ export default defineConfig({
  testIgnore:[],
  workers:1,
  timeout:120000,
- use:{...local.use,serviceWorkers:'block',trace:'off'},
+ use:{...local.use,serviceWorkers:'block',trace:'off',...(process.env.RIHLA_P0_METADATA_ONLY==='1'?{screenshot:'off' as const,video:'off' as const}:{})},
  projects:[
   {name:'chromium-mobile',use:{browserName:'chromium',viewport:{width:390,height:844}}},
   {name:'webkit-mobile',use:{browserName:'webkit',viewport:{width:390,height:844}}},

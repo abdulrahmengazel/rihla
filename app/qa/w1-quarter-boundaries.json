@@ -1,0 +1,205 @@
+{
+  "reference": "Tanzil metadata, pinned blob 341bb028e8c74e831d97925ff1414f8a75e67e5a; chapter start pages from existing mushaf index; not a reference for printed symbols",
+  "targets": [
+    {
+      "index": 31,
+      "key": "4:1",
+      "page": 77
+    },
+    {
+      "index": 43,
+      "key": "5:1",
+      "page": 106
+    },
+    {
+      "index": 61,
+      "key": "7:1",
+      "page": 151
+    },
+    {
+      "index": 71,
+      "key": "8:1",
+      "page": 177
+    },
+    {
+      "index": 75,
+      "key": "9:1",
+      "page": 187
+    },
+    {
+      "index": 105,
+      "key": "15:1",
+      "page": 262
+    },
+    {
+      "index": 107,
+      "key": "16:1",
+      "page": 267
+    },
+    {
+      "index": 113,
+      "key": "17:1",
+      "page": 282
+    },
+    {
+      "index": 125,
+      "key": "20:1",
+      "page": 312
+    },
+    {
+      "index": 129,
+      "key": "21:1",
+      "page": 322
+    },
+    {
+      "index": 133,
+      "key": "22:1",
+      "page": 332
+    },
+    {
+      "index": 137,
+      "key": "23:1",
+      "page": 342
+    },
+    {
+      "index": 140,
+      "key": "24:1",
+      "page": 350
+    },
+    {
+      "index": 144,
+      "key": "25:1",
+      "page": 359
+    },
+    {
+      "index": 147,
+      "key": "26:1",
+      "page": 367
+    },
+    {
+      "index": 151,
+      "key": "27:1",
+      "page": 377
+    },
+    {
+      "index": 159,
+      "key": "29:1",
+      "page": 396
+    },
+    {
+      "index": 162,
+      "key": "30:1",
+      "page": 404
+    },
+    {
+      "index": 167,
+      "key": "33:1",
+      "page": 418
+    },
+    {
+      "index": 187,
+      "key": "40:1",
+      "page": 467
+    },
+    {
+      "index": 201,
+      "key": "46:1",
+      "page": 502
+    },
+    {
+      "index": 206,
+      "key": "49:1",
+      "page": 515
+    },
+    {
+      "index": 213,
+      "key": "55:1",
+      "page": 531
+    },
+    {
+      "index": 214,
+      "key": "56:1",
+      "page": 534
+    },
+    {
+      "index": 217,
+      "key": "58:1",
+      "page": 542
+    },
+    {
+      "index": 221,
+      "key": "62:1",
+      "page": 553
+    },
+    {
+      "index": 223,
+      "key": "65:1",
+      "page": 558
+    },
+    {
+      "index": 224,
+      "key": "66:1",
+      "page": 560
+    },
+    {
+      "index": 225,
+      "key": "67:1",
+      "page": 562
+    },
+    {
+      "index": 226,
+      "key": "68:1",
+      "page": 564
+    },
+    {
+      "index": 227,
+      "key": "69:1",
+      "page": 566
+    },
+    {
+      "index": 229,
+      "key": "72:1",
+      "page": 572
+    },
+    {
+      "index": 231,
+      "key": "75:1",
+      "page": 577
+    },
+    {
+      "index": 233,
+      "key": "78:1",
+      "page": 582
+    },
+    {
+      "index": 234,
+      "key": "80:1",
+      "page": 585
+    },
+    {
+      "index": 235,
+      "key": "82:1",
+      "page": 587
+    },
+    {
+      "index": 236,
+      "key": "84:1",
+      "page": 589
+    },
+    {
+      "index": 237,
+      "key": "87:1",
+      "page": 591
+    },
+    {
+      "index": 238,
+      "key": "90:1",
+      "page": 594
+    },
+    {
+      "index": 239,
+      "key": "94:1",
+      "page": 596
+    }
+  ]
+}

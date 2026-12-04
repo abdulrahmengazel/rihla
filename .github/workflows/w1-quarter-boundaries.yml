@@ -1,0 +1,21 @@
+name: W1 quarter boundary diagnostics
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths: ['.github/workflows/w1-quarter-boundaries.yml','app/scripts/w1-quarter-boundaries.mjs','app/qa/w1-quarter-boundaries.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node app/scripts/w1-quarter-boundaries.mjs
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
