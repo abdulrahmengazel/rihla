@@ -1,0 +1,53 @@
+name: W2 foundations quality
+on:
+  push:
+    branches: [engineering/w2-foundations]
+  pull_request:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - 'app/**'
+      - '.github/workflows/w2-quality.yml'
+permissions:
+  contents: read
+concurrency:
+  group: w2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test qa/*.test.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm audit --audit-level=high
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e:live -- --trace=off
+      - name: Preserve official reader regression gate
+        env:
+          RIHLA_P0_METADATA_ONLY: '1'
+        run: npx playwright test --config=playwright.p0.config.ts --reporter=line
