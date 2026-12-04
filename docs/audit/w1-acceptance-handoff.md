@@ -33,3 +33,16 @@
 ## نتيجة الفحص الإنتاجي دون نشر — 4 ديسمبر 2026
 
 [47299446002](https://github.com/abdulrahmengazel/rihla/actions/runs/47299446002)، SHA e3161624070fbe2146f4208bd97f6ca2622eb4d8: نجاح كامل؛ رفض الإعداد الفارغ دون كتابة output، فحص صفحتي 1 و604 من API الفعلي، بناء الإنتاج، Node 35/35، Playwright 94 ناجحاً و4 متخطاة، المزودون 3/3، قراءة إعداد Pages بصلاحية pages:read، وتحقق ملفات HTML وmanifest وSW. لا رفع artifact إلى Pages ولا deploy ولا تغيير main. لا يعني نجاح قراءة metadata تفعيل حماية الفروع أو الموافقة البيئية. تبقى المراجعات الخارجية والبشرية مفتوحة وفق سجل التسليم.
+
+## مراجعة بصرية محلية دون نشر
+يمكن للمراجع استخدام نسخة المرشح في متصفح معزول على جهاز مكتبي دون تغيير main أو صلاحيات API. من فرع engineering/w1-stabilization سجل SHA أولاً، ثم نفذ من app:
+```bash
+npm ci
+VITE_QF_API_BASE=https://rihla-quran-api.netlify.app npm run build
+npx playwright install chromium webkit
+RIHLA_P0_RANGE=151-151 RIHLA_P0_METADATA_ONLY=1 npx playwright test --config=playwright.p0.config.ts --project=chromium-mobile --debug
+```
+هذه طريقة فتح Playwright Inspector لمعاينة الصفحة أثناء الاختبار: تابع الخطوات حتى ظهور mushaf-sheet، ثم افحصها قبل متابعة التنفيذ. كرر مع --project=webkit-mobile ومع الصفحة 11 وباقي المواضع في سجل العلامات. استخدم نسخة المصحف المطبوعة المعتمدة للمقارنة؛ سجل قرار المراجع والصفحة والآية وSHA. الاختبار يخدم ملفات البناء محلياً داخل سياق المتصفح المعزول تحت أصل Pages، ويجلب API والخطوط الرسمية دون محاكاة، ولا ينشر شيئاً. لا يمثل جهاز iOS أو Android فعلياً. لا تحفظ صوراً أو نصاً خاماً دون إذن.
+
+## بوابة الرسم الفعلي قبل النشر
+أضيف اختبار P0 للعينة 1 و2 و11 و604 على المحركين والمقاسين إلى deploy-pages.yml وإلى preflight المطابق. RIHLA_P0_METADATA_ONLY=1 يعطّل لقطات المصحف الاختيارية والتصوير الآلي والتسجيلات؛ يبقى الاختبار كاملاً. لا تعديل في كود القارئ. [47301035181](https://github.com/abdulrahmengazel/rihla/actions/runs/47301035181) هو التحقق من التعديل على فرع W1 دون نشر. تظل النتيجة غير معتمدة حتى اكتمال التشغيل.
