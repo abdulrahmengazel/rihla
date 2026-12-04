@@ -1,0 +1,128 @@
+{
+  "reference": "Tanzil metadata mirror, blob 341bb028e8c74e831d97925ff1414f8a75e67e5a; verse-end page index from mushaf-audio-data.ts; not a certification of print marks",
+  "targets": [
+    {
+      "kind": "sajda",
+      "key": "7:206",
+      "page": 176
+    },
+    {
+      "kind": "sajda",
+      "key": "13:15",
+      "page": 251
+    },
+    {
+      "kind": "sajda",
+      "key": "16:50",
+      "page": 272
+    },
+    {
+      "kind": "sajda",
+      "key": "17:109",
+      "page": 293
+    },
+    {
+      "kind": "sajda",
+      "key": "19:58",
+      "page": 309
+    },
+    {
+      "kind": "sajda",
+      "key": "22:18",
+      "page": 334
+    },
+    {
+      "kind": "sajda",
+      "key": "22:77",
+      "page": 341
+    },
+    {
+      "kind": "sajda",
+      "key": "25:60",
+      "page": 365
+    },
+    {
+      "kind": "sajda",
+      "key": "27:26",
+      "page": 379
+    },
+    {
+      "kind": "sajda",
+      "key": "32:15",
+      "page": 416
+    },
+    {
+      "kind": "sajda",
+      "key": "38:24",
+      "page": 454
+    },
+    {
+      "kind": "sajda",
+      "key": "41:38",
+      "page": 480
+    },
+    {
+      "kind": "sajda",
+      "key": "53:62",
+      "page": 528
+    },
+    {
+      "kind": "sajda",
+      "key": "84:21",
+      "page": 589
+    },
+    {
+      "kind": "sajda",
+      "key": "96:19",
+      "page": 598
+    },
+    {
+      "kind": "quarter",
+      "index": 2,
+      "key": "2:26",
+      "page": 5
+    },
+    {
+      "kind": "quarter",
+      "index": 3,
+      "key": "2:44",
+      "page": 7
+    },
+    {
+      "kind": "quarter",
+      "index": 4,
+      "key": "2:60",
+      "page": 9
+    },
+    {
+      "kind": "quarter",
+      "index": 5,
+      "key": "2:75",
+      "page": 11
+    },
+    {
+      "kind": "quarter",
+      "index": 61,
+      "key": "7:1",
+      "page": 151
+    },
+    {
+      "kind": "quarter",
+      "index": 120,
+      "key": "18:51",
+      "page": 299
+    },
+    {
+      "kind": "quarter",
+      "index": 180,
+      "key": "37:83",
+      "page": 449
+    },
+    {
+      "kind": "quarter",
+      "index": 240,
+      "key": "100:9",
+      "page": 600
+    }
+  ]
+}
