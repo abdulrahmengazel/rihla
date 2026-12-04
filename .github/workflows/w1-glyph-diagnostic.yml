@@ -65,4 +65,30 @@ jobs:
                   for tag in ['GDEF','GPOS']:
                       print(tag,'available',tag in font)
                   print('glyph class',getattr(getattr(font['GDEF'].table,'GlyphClassDef',None),'classDefs',{}).get(g))
+          # Compare the exact provider-published WOFF with the already pinned WOFF2.
+          from fontTools.pens.recordingPen import RecordingPen
+          alt=get('https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff/p11.woff')
+          assert hashlib.sha256(alt).hexdigest()=='1c2f398fa02535cc293089087e36eb579591957282f084fd81c834040f01ac37'
+          altfont=TTFont(io.BytesIO(alt))
+          print('WOFF git blob',hashlib.sha1(b'blob '+str(len(alt)).encode()+b'\0'+alt).hexdigest())
+          assert font.getGlyphOrder()==altfont.getGlyphOrder(), 'glyph order mismatch'
+          assert font.getBestCmap()==altfont.getBestCmap(), 'cmap mismatch'
+          assert font['head'].unitsPerEm==altfont['head'].unitsPerEm
+          assert font['hmtx'].metrics==altfont['hmtx'].metrics, 'metrics mismatch'
+          altset=altfont.getGlyphSet()
+          differences=[]
+          for g in font.getGlyphOrder():
+              a,b=RecordingPen(),RecordingPen()
+              glyphset[g].draw(a)
+              altset[g].draw(b)
+              if a.value!=b.value: differences.append(g)
+          print('outline differences',differences[:20], 'count',len(differences))
+          assert not differences, 'outline mismatch'
+          for tag in ['COLR','CPAL','GDEF','GPOS','GSUB','hhea','OS/2']:
+              assert (tag in font)==(tag in altfont), tag+' presence mismatch'
+              if tag in font:
+                  same=font.getTableData(tag)==altfont.getTableData(tag)
+                  print('table identity',tag,same)
+                  assert same, tag+' table mismatch'
+          print('W1_WOFF_EQUIVALENCE_PASS',len(cmap),'mapped codepoints',len(font.getGlyphOrder()),'glyphs')
           PY
