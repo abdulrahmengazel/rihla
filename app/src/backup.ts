@@ -3,6 +3,7 @@ import {validCounts} from './adhkar-progress';
 import {saveAppState} from './state-storage';
 import {validPrayerLocation,validMethod,validPlace} from './prayer-storage';
 import {storageKeys} from './storage';
+import {withStorageRollback} from './shared/storage-contract';
 import {personalDuaKey,validPersonalDuas} from './personal-dua';
 import {duaFavoritesKey,validDuaFavorites} from './dua-favorites';
 import {readingSizeKey,validReadingSize} from './reading-settings';
@@ -19,4 +20,17 @@ export function validateState(raw:unknown):State{const s=parse(JSON.stringify(ra
 export function isExtraKey(k:string):boolean{return [storageKeys.city,storageKeys.country,storageKeys.method,storageKeys.readingSize,storageKeys.prayerLocation,storageKeys.readingPosition,storageKeys.bookmarks,storageKeys.personalDuas,storageKeys.duaFavorites,BOOKMARK_KEY,PAGE_KEY,MIGRATION_KEY,THEME_KEY,TAJWEED_KEY].some(key=>key===k)||(k.startsWith(storageKeys.dhikr(''))&&date(k.slice(storageKeys.dhikr('').length)))}
 export function validExtra(k:string,v:unknown):v is string{if(typeof v!=='string')return false;if(k===PAGE_KEY)return pageNumber(Number(v))&&String(Number(v))===v;if(k===MIGRATION_KEY)return v==='1';if(k===THEME_KEY)return isMushafTheme(v);if(k===TAJWEED_KEY)return v==='on'||v==='off';if(k===storageKeys.city||k===storageKeys.country)return validPlace(v);if(k===readingSizeKey)return validReadingSize(Number(v))&&String(Number(v))===v;if(k===storageKeys.method)return validMethod(v);try{const a=JSON.parse(v);if(k===BOOKMARK_KEY)return validMushafBookmarks(a);if(k===personalDuaKey)return validPersonalDuas(a);if(k===duaFavoritesKey)return validDuaFavorites(a);if(k===storageKeys.prayerLocation)return validPrayerLocation(a);if(k===storageKeys.readingPosition)return validReadingPosition(a);if(k===storageKeys.bookmarks)return validBookmarks(a);if(k.startsWith(storageKeys.dhikr(''))&&date(k.slice(storageKeys.dhikr('').length)))return validCounts(a);}catch{}return false}
 export function decodeBackup(raw:unknown){if(!record(raw))throw Error('Invalid backup');if(raw.format!=='rihla-v4-backup')return {state:validateState(raw),extras:null};if(raw.version!==1||!record(raw.extras)||!Object.entries(raw.extras).every(([k,v])=>validExtra(k,v)))throw Error('Invalid extras');return {state:validateState(raw.state),extras:raw.extras as Record<string,string>}}
-export function restore(storage:Storage,backup:ReturnType<typeof decodeBackup>){const old=new Map<string,string|null>();const keys:string[]=[storageKeys.appState];if(backup.extras){for(let i=0;i<storage.length;i++){const k=storage.key(i)!;if(isExtraKey(k))keys.push(k)}keys.push(...Object.keys(backup.extras))}for(const k of keys)old.set(k,storage.getItem(k));try{if(backup.extras){for(const k of keys)if(k!==storageKeys.appState)storage.removeItem(k);for(const [k,v] of Object.entries(backup.extras))storage.setItem(k,v)}saveAppState(storage,backup.state)}catch(e){let incomplete=false;for(const [k,v] of old){try{if(storage.getItem(k)===v)continue;if(v===null)storage.removeItem(k);else storage.setItem(k,v)}catch{incomplete=true}}throw new Error(incomplete?'rollback-incomplete':'restore-failed')}}
+export function restore(storage:Storage,backup:ReturnType<typeof decodeBackup>){
+ const keys:string[]=[storageKeys.appState];
+ if(backup.extras){
+  for(let i=0;i<storage.length;i++){const k=storage.key(i)!;if(isExtraKey(k))keys.push(k)}
+  keys.push(...Object.keys(backup.extras));
+ }
+ withStorageRollback(storage,keys,()=>{
+  if(backup.extras){
+   for(const k of keys)if(k!==storageKeys.appState)storage.removeItem(k);
+   for(const [k,v] of Object.entries(backup.extras))storage.setItem(k,v);
+  }
+  saveAppState(storage,backup.state);
+ });
+}
