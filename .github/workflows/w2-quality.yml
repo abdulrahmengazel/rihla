@@ -2,6 +2,9 @@ name: W2 foundations quality
 on:
   push:
     branches: [engineering/w2-foundations]
+    paths:
+      - 'app/**'
+      - '.github/workflows/**'
   pull_request:
     branches: [engineering/w1-stabilization]
     paths:
