@@ -1,0 +1,35 @@
+name: W1 Lighthouse loaded screens
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths: ['.github/workflows/w1-lighthouse.yml','app/scripts/w1-lighthouse.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: app
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - name: Install pinned audit tools outside project lockfile
+        run: npm install --prefix "$RUNNER_TEMP/w1-lh" --no-save --ignore-scripts --no-audit --no-fund lighthouse@13.7.0 puppeteer-core@24.31.0
+      - name: Measure loaded screens (fresh context per screen)
+        run: |
+          cp app/scripts/w1-lighthouse.mjs "$RUNNER_TEMP/w1-lh/"
+          CHROME_PATH="$(command -v google-chrome)" RIHLA_DIST="$GITHUB_WORKSPACE/app/dist" RIHLA_LH_OUT="$RUNNER_TEMP/w1-lh-reports" node "$RUNNER_TEMP/w1-lh/w1-lighthouse.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-lighthouse-evidence
+          path: ${{ runner.temp }}/w1-lh-reports
+          if-no-files-found: warn
+          retention-days: 7
