@@ -41,3 +41,5 @@ jobs:
           VITE_QF_API_BASE: ''
       - name: Verify existing production behavior
         run: npm run test:e2e
+      - name: Required live provider checks
+        run: npm run test:e2e:live

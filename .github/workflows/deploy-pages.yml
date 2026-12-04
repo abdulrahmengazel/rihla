@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,33 +25,20 @@ jobs:
         id: quran
         env:
           REQUESTED_QF_BASE: ${{ vars.RIHLA_QF_PUBLIC_RELEASE == 'true' && vars.VITE_QF_API_BASE || '' }}
-        run: |
-          node --input-type=module <<'JS'
-          import { appendFileSync } from 'node:fs';
-          let enabled = '';
-          try {
-            const url = new URL(process.env.REQUESTED_QF_BASE || '');
-            if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw Error('Invalid configuration');
-            const origin = 'https://abdulrahmengazel.github.io';
-            for (const page of [1, 604]) {
-              const response = await fetch(url.origin + '/api/mushaf/' + page, {headers:{Origin:origin},redirect:'error',signal:AbortSignal.timeout(20000)});
-              if (!response.ok || response.headers.get('access-control-allow-origin') !== origin || !response.headers.get('content-type')?.includes('application/json')) throw Error('Public endpoint unavailable');
-              const value = await response.json();
-              if (value.source !== 'quran-foundation' || value.mushaf !== 19 || value.page !== page || !Array.isArray(value.words) || !value.words.length) throw Error('Invalid page response');
-            }
-            enabled = url.origin;
-          } catch {
-            console.log('::warning::Public Quran backend not ready; retaining existing reader.');
-          }
-          appendFileSync(process.env.GITHUB_OUTPUT, 'base=' + enabled + '\n');
-          JS
+        run: node app/scripts/public-quran-gate.mjs
       - run: npm run build
         working-directory: app
         env:
           VITE_QF_API_BASE: ${{ steps.quran.outputs.base }}
       - run: npx playwright install --with-deps chromium
         working-directory: app
-      - run: npm run test:e2e
+      - run: node --test qa/public-quran-gate.test.mjs
+        working-directory: app
+      - name: Local browser regression tests
+        run: npm run test:e2e
+        working-directory: app
+      - name: Required live provider checks
+        run: npm run test:e2e:live
         working-directory: app
       - uses: actions/upload-artifact@v4
         if: always()

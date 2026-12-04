@@ -9,7 +9,7 @@ import {useMushafAudio} from './useMushafAudio';
 import {MushafAudioControls} from './MushafAudioControls';
 import {VerseActions,BookmarkLibrary} from './MushafVerseActions';
 import {readMushafBookmarks,writeMushafBookmarks} from './mushaf-bookmarks';
-import {readMushafTheme,writeMushafTheme,themeOptions,type MushafTheme} from './mushaf-theme';
+import {readMushafTheme,writeMushafTheme,themeOptions,TAJWEED_KEY,type MushafTheme} from './mushaf-theme';
 import {trackFor,surahFor} from './mushaf-audio-data';
 import {PAGE_COUNT,pageNumber} from './mushaf-repository';
 import {migrateLegacyReaderData,PAGE_KEY as storageKey} from './mushaf-legacy-migration';
@@ -21,9 +21,8 @@ function Preview(){
  const independent=integrated||new URLSearchParams(location.search).get('independent')==='1';
  const freshOfficial=integrated||independent||location.pathname.endsWith('/mushaf-official.html');
  const official=freshOfficial||new URLSearchParams(location.search).get('source')==='qf';
- const tajweedKey='rihla-mushaf-tajweed-v1';
- const [tajweed,TJ]=useState(()=>{if(!independent)return official;try{return localStorage.getItem(tajweedKey)!=='off'}catch{return true}});
- function toggleTajweed(){const next=!tajweed;TJ(next);if(independent){try{localStorage.setItem(tajweedKey,next?'on':'off')}catch{}}O(false)}
+ const [tajweed,TJ]=useState(()=>{if(!independent)return official;try{return localStorage.getItem(TAJWEED_KEY)!=='off'}catch{return true}});
+ function toggleTajweed(){const next=!tajweed;TJ(next);if(independent){try{localStorage.setItem(TAJWEED_KEY,next?'on':'off')}catch{}}O(false)}
  const [theme,H]=useState(()=>readMushafTheme(localStorage)),[themeNotice,TN]=useState('');
  function setTheme(next:MushafTheme){H(next);try{writeMushafTheme(localStorage,next);TN('')}catch{TN('تعذر حفظ المظهر على الجهاز')}}
  const start=useRef<{x:number;y:number}|null>(null);
