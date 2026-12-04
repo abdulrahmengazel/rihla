@@ -1,0 +1,58 @@
+name: W1 production build preflight
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths: ['.github/workflows/w1-release-preflight.yml','.github/workflows/deploy-pages.yml','app/scripts/public-quran-gate.mjs','app/src/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prove missing production configuration prevents gate output
+        run: |
+          output="$(mktemp)"
+          if REQUESTED_QF_BASE='' GITHUB_OUTPUT="$output" node app/scripts/public-quran-gate.mjs; then
+            echo "Unexpected success on missing configuration"
+            exit 1
+          fi
+          test ! -s "$output"
+          rm -f "$output"
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - name: Check actual public backend with release configuration
+        id: quran
+        env:
+          REQUESTED_QF_BASE: ${{ vars.RIHLA_QF_PUBLIC_RELEASE == 'true' && vars.VITE_QF_API_BASE || '' }}
+        run: node app/scripts/public-quran-gate.mjs
+      - run: npm run build
+        working-directory: app
+        env:
+          VITE_QF_API_BASE: ${{ steps.quran.outputs.base }}
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: node --test qa/*.test.mjs
+        working-directory: app
+      - run: npm run test:e2e -- --trace=off
+        working-directory: app
+      - run: npm run test:e2e:live -- --trace=off
+        working-directory: app
+      - name: Check Pages metadata using read-only token
+        uses: actions/configure-pages@v5
+        with:
+          enablement: false
+      - name: Verify build output without uploading or deploying a Pages artifact
+        run: |
+          test -s app/dist/index.html
+          test -s app/dist/mushaf-preview.html
+          test -s app/dist/sw.js
+          test -s app/dist/manifest.webmanifest
+          echo "W1_PREFLIGHT_PASS: backend, build, tests, Pages read metadata, static entry points"
