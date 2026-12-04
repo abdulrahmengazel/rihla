@@ -1,0 +1,31 @@
+name: W1 aggregate P0 evidence
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths: ['.github/workflows/w1-p0-aggregate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  aggregate:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      AUDIT_RUN: '47274371781'
+      AUDIT_SHA: '7cc092dc561e4c174a7723a438e385b5bc264625'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify immutable audit identity and download reports
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/$AUDIT_RUN --jq .head_sha)" = "$AUDIT_SHA"
+          test "$(gh api repos/$GH_REPO/actions/runs/$AUDIT_RUN --jq .conclusion)" = success
+          gh run download "$AUDIT_RUN" --pattern 'p0-*' --dir "$RUNNER_TEMP/p0-evidence"
+      - name: Aggregate rendered verse endings and coverage
+        run: node app/scripts/aggregate-p0-evidence.mjs "$RUNNER_TEMP/p0-evidence"
