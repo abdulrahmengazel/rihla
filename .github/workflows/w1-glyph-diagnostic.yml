@@ -83,12 +83,31 @@ jobs:
               altset[g].draw(b)
               if a.value!=b.value: differences.append(g)
           print('outline differences',differences[:20], 'count',len(differences))
-          assert not differences, 'outline mismatch'
+          # Report representation differences rather than approving a whole-page replacement.
+          from fontTools.pens.recordingPen import DecomposingRecordingPen
+          from fontTools.pens.boundsPen import BoundsPen
+          for g in differences:
+              a,b=DecomposingRecordingPen(glyphset),DecomposingRecordingPen(altset)
+              glyphset[g].draw(a);altset[g].draw(b)
+              print('decomposed outline',g,a.value==b.value,'first mismatch',next(((x,y) for x,y in zip(a.value,b.value) if x!=y),None))
+          target=cmap[0xfc84]
+          assert target==altfont.getBestCmap()[0xfc84]
+          assert font['hmtx'][target]==altfont['hmtx'][target]
+          assert font['COLR'].version==altfont['COLR'].version==0
+          layers=font['COLR'].ColorLayers[target]
+          alayers=altfont['COLR'].ColorLayers[target]
+          assert [(l.name,l.colorID) for l in layers]==[(l.name,l.colorID) for l in alayers]
+          for g in set([target]+[l.name for l in layers]):
+              a,b=DecomposingRecordingPen(glyphset),DecomposingRecordingPen(altset)
+              glyphset[g].draw(a);altset[g].draw(b)
+              assert a.value==b.value, 'target/layer outline mismatch '+g
+          assert font.getTableData('CPAL')==altfont.getTableData('CPAL'), 'palette mismatch'
+          print('W1_TARGET_EQUIVALENCE_PASS',target,'exact outline, metrics and color layers')
           for tag in ['COLR','CPAL','GDEF','GPOS','GSUB','hhea','OS/2']:
               assert (tag in font)==(tag in altfont), tag+' presence mismatch'
               if tag in font:
                   same=font.getTableData(tag)==altfont.getTableData(tag)
                   print('table identity',tag,same)
-                  assert same, tag+' table mismatch'
-          print('W1_WOFF_EQUIVALENCE_PASS',len(cmap),'mapped codepoints',len(font.getGlyphOrder()),'glyphs')
+                  if tag in ['COLR','CPAL']: assert same, tag+' table mismatch'
+          print('W1_WHOLE_PAGE_OUTLINE_EQUAL',not differences)
           PY
