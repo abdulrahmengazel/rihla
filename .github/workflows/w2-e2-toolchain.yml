@@ -19,44 +19,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve pinned candidate tools without modifying the repository
+      - name: Resolve ESLint independently (E2.1)
         run: |
           node --version && npm --version
-          npm pkg set 'devDependencies.eslint=9.39.4' 'devDependencies.typescript-eslint=8.72.1' 'devDependencies.prettier=3.9.10' 'devDependencies.vitest=5.1.1' 'devDependencies.@vitest/coverage-v8=5.1.1'
-          npm pkg set 'scripts.lint=eslint src/shared unit --max-warnings=0' 'scripts.format:check=prettier --check src/shared unit eslint.config.mjs vitest.config.ts' 'scripts.test:unit=vitest run' 'scripts.test:coverage=vitest run --coverage'
+          npm pkg set 'devDependencies.eslint=9.39.4' 'devDependencies.typescript-eslint=8.72.1'
+          npm pkg set 'scripts.lint=eslint src/shared unit --max-warnings=0'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
-      - name: Candidate formatting on scoped files only
-        run: |
-          npx --no-install prettier --write src/shared unit eslint.config.mjs vitest.config.ts
-          npm run format:check
-          npm run lint
-      - name: Run existing units and coverage baseline
+      - name: Enforce scoped lint
+        run: npm run lint
+      - name: Preserve existing quality checks
         run: |
           node --test qa/*.test.mjs
-          npm run test:coverage
-          node -e 'console.log("W2_COVERAGE "+JSON.stringify(require("./coverage/coverage-summary.json").total))'
           npm run build
           npm audit --audit-level=high
-      - name: Retain reproducible candidate dependency and formatting changes
+      - name: Retain reproducible ESLint candidate manifests
         uses: actions/upload-artifact@v4
         with:
-          name: w2-e2-candidate
+          name: w2-e2-eslint-candidate
           path: |
             app/package.json
             app/package-lock.json
-            app/eslint.config.mjs
-            app/vitest.config.ts
-            app/src/shared/
-            app/unit/
-            app/coverage/
           retention-days: 7
-      - name: Record generated manifests and scoped formatting diff
+      - name: Record generated manifests
         run: |
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           import {createHash} from 'node:crypto';
-          for(const file of ['package.json','package-lock.json','eslint.config.mjs','vitest.config.ts','src/shared/json-client.ts','src/shared/storage-contract.ts','unit/shared.test.ts']){
+          for(const file of ['package.json','package-lock.json']){
             const bytes=readFileSync(file),data=bytes.toString('utf8');
             console.log('W2_FILE '+JSON.stringify({file,sha256:createHash('sha256').update(bytes).digest('hex'),chunks:Math.ceil(data.length/6000)}));
             for(let i=0;i<data.length;i+=6000)console.log('W2_CHUNK '+JSON.stringify({file,index:i/6000,data:data.slice(i,i+6000)}));
