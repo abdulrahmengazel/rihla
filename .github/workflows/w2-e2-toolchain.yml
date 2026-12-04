@@ -22,7 +22,7 @@ jobs:
       - name: Resolve ESLint independently (E2.1)
         run: |
           node --version && npm --version
-          npm pkg set 'devDependencies.eslint=9.39.4' 'devDependencies.typescript-eslint=8.72.1'
+          npm pkg set 'devDependencies.eslint=9.39.4' 'devDependencies.typescript-eslint=8.74.0'
           npm pkg set 'scripts.lint=eslint src/shared unit --max-warnings=0'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
@@ -32,7 +32,7 @@ jobs:
         run: |
           node --test qa/*.test.mjs
           npm run build
-          npm audit --audit-level=high
+          npm audit --audit-level=low
       - name: Retain reproducible ESLint candidate manifests
         uses: actions/upload-artifact@v4
         with:
