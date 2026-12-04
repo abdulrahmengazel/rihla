@@ -25,6 +25,7 @@ jobs:
       - name: Verify immutable audit identity and download reports
         run: |
           test "$(gh api repos/$GH_REPO/actions/runs/$AUDIT_RUN --jq .head_sha)" = "$AUDIT_SHA"
+          timeout 600 gh run watch "$AUDIT_RUN" --exit-status --interval 20
           test "$(gh api repos/$GH_REPO/actions/runs/$AUDIT_RUN --jq .conclusion)" = success
           gh run download "$AUDIT_RUN" --pattern 'p0-*' --dir "$RUNNER_TEMP/p0-evidence"
       - name: Aggregate rendered verse endings and coverage
