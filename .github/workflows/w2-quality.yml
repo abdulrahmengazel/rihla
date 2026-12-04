@@ -28,11 +28,12 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
+      - run: npm run lint
       - run: node --test qa/*.test.mjs
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - run: npm audit --audit-level=high
+      - run: npm audit --audit-level=low
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 15
