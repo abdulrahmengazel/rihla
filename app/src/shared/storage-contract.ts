@@ -6,8 +6,11 @@ export type StorageCatalog = KeyValueStorage & Pick<Storage, 'length' | 'key'>;
 export type Validator<T> = (value: unknown) => value is T;
 
 export function readStored<T>(
-  storage: StorageReader, key: string, decode: (raw: string) => unknown,
-  valid: Validator<T>, fallback: T,
+  storage: StorageReader,
+  key: string,
+  decode: (raw: string) => unknown,
+  valid: Validator<T>,
+  fallback: T,
 ): T {
   try {
     const raw = storage.getItem(key);
@@ -20,7 +23,10 @@ export function readStored<T>(
 }
 
 export function writeStored<T>(
-  storage: StorageWriter, key: string, value: T, valid: Validator<T>,
+  storage: StorageWriter,
+  key: string,
+  value: T,
+  valid: Validator<T>,
   encode: (value: T) => string,
 ): void {
   if (!valid(value)) throw Error('Invalid stored value: ' + key);
@@ -32,7 +38,11 @@ export function writeStored<T>(
  * Not a cross-tab lock or an IndexedDB transaction. Snapshot before mutations.
  * Never clears unrelated keys or masks an incomplete rollback.
  */
-export function withStorageRollback(storage: KeyValueStorage, keys: Iterable<string>, mutate: () => void): void {
+export function withStorageRollback(
+  storage: KeyValueStorage,
+  keys: Iterable<string>,
+  mutate: () => void,
+): void {
   const previous = new Map<string, string | null>();
   for (const key of keys) previous.set(key, storage.getItem(key));
   try {

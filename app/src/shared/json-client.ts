@@ -21,12 +21,24 @@ export interface JsonClientOptions<T> {
 }
 
 export function createJsonClient<T>(options: JsonClientOptions<T>) {
-  const {decode, ttl, timeoutMs, maxEntries, fetcher = (input, init) => fetch(input, init), now = Date.now} = options;
-  if (!Number.isInteger(maxEntries) || maxEntries < 0 || !Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
+  const {
+    decode,
+    ttl,
+    timeoutMs,
+    maxEntries,
+    fetcher = (input, init) => fetch(input, init),
+    now = Date.now,
+  } = options;
+  if (
+    !Number.isInteger(maxEntries) ||
+    maxEntries < 0 ||
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs <= 0
+  ) {
     throw new RangeError('Invalid JSON client policy');
   }
   const pending = new Map<string, Promise<T>>();
-  const memory = new Map<string, {data: T; expires: number}>();
+  const memory = new Map<string, { data: T; expires: number }>();
 
   async function get(url: string): Promise<T> {
     const cached = memory.get(url);
@@ -36,12 +48,12 @@ export function createJsonClient<T>(options: JsonClientOptions<T>) {
     if (existing) return existing;
 
     const request = (async () => {
-      const response = await fetcher(url, {signal: AbortSignal.timeout(timeoutMs)});
+      const response = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) });
       if (!response.ok) throw new HttpRequestError(response.status);
       const data = decode(await response.json());
       const duration = ttl(url);
       if (duration > 0 && maxEntries > 0) {
-        memory.set(url, {data, expires: now() + duration});
+        memory.set(url, { data, expires: now() + duration });
         while (memory.size > maxEntries) {
           const oldest = memory.keys().next().value;
           if (oldest === undefined) break;
@@ -62,5 +74,5 @@ export function createJsonClient<T>(options: JsonClientOptions<T>) {
   function evict(matches: (url: string) => boolean): void {
     for (const url of memory.keys()) if (matches(url)) memory.delete(url);
   }
-  return {get, evict};
+  return { get, evict };
 }

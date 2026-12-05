@@ -41,3 +41,9 @@
 - bb42461: اختبار typescript-eslint 8.74.0 وفق الإصلاح الذي اقترحه audit، ورفع صرامة الفحص إلى --audit-level=low. [47311985318](https://github.com/abdulrahmengazel/rihla/actions/runs/47311985318) للتحقق من المرشح، و[47311985381](https://github.com/abdulrahmengazel/rihla/actions/runs/47311985381) للانحدار. لم يعتمد lockfile بعد؛ لا إغلاق E2.1 ولا بدء E2.2 قبل تحقق المرشح واعتماد manifest/lockfile وإعادة التحقق.
 
 - [47311985318](https://github.com/abdulrahmengazel/rihla/actions/runs/47311985318): ESLint 9.39.4 وtypescript-eslint 8.74.0، lint و51/51 Node والبناء وaudit صفر ثغرات. [47311985381](https://github.com/abdulrahmengazel/rihla/actions/runs/47311985381): الانحدار ناجح. اعتماد manifest وlockfile المستخرجين من سجل CI، وإضافة lint إلى CI الدائم وتشديد audit. إغلاق E2.1 مشروط بنجاح CI على الملفات المعتمدة. يبدأ اختبار Prettier المعزول بالتوازي دون اعتماد ملفاته قبل التحقق.
+
+## E2.2 — Prettier
+- [47320829794](https://github.com/abdulrahmengazel/rihla/actions/runs/47320829794): CI الدائم بعد اعتماد ESLint ناجح؛ E2.1 مكتملة في نطاق src/shared وunit.
+- [47320829791](https://github.com/abdulrahmengazel/rihla/actions/runs/47320829791): Prettier 3.9.10؛ format:check وlint و51/51 Node والبناء وaudit صفر ثغرات. اعتماد الملفات السبعة الناتجة عن CI دون تنسيق شامل؛ إضافة format:check إلى CI الدائم. إغلاق E2.2 مشروط بنجاح CI بعد الاعتماد.
+## E2.3/E2.4 — مرشح Vitest والتغطية
+اختبار Vitest 5.1.1 و@vitest/coverage-v8 5.1.1 في checkout معزول بعد تثبيت ESLint وPrettier. npm ci ثم lint/format واختبارات Node وVitest والتغطية والبناء وaudit. لا ترقية Vite أو TypeScript، ولا تغيير ملفات المصحف، ولا فرض حد 80% قبل قياس baseline. لا اعتماد lockfile حتى نجاح الاختبارات.

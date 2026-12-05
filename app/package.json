@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "test:e2e": "playwright test",
     "test:e2e:live": "playwright test --config=playwright.live.config.ts",
-    "lint": "eslint src/shared unit --max-warnings=0"
+    "lint": "eslint src/shared unit --max-warnings=0",
+    "format:check": "prettier --check src/shared unit eslint.config.mjs vitest.config.ts"
   },
   "dependencies": {
     "@fontsource/amiri-quran": "^5.2.0",
@@ -21,6 +22,7 @@
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "eslint": "9.39.4",
+    "prettier": "3.9.10",
     "typescript": "5.7.3",
     "typescript-eslint": "8.74.0",
     "vite": "6.4.6"

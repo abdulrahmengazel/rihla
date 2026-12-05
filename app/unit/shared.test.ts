@@ -9,8 +9,12 @@ function memory() {
   const values = new Map<string, string>();
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value); },
-    removeItem: (key: string) => { values.delete(key); },
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
   };
 }
 
@@ -28,11 +32,13 @@ describe('shared storage', () => {
     const storage = memory();
     storage.setItem('count', '4');
     storage.setItem('other', 'keep');
-    expect(() => withStorageRollback(storage, ['count', 'extra'], () => {
-      storage.setItem('count', '5');
-      storage.setItem('extra', 'added');
-      throw Error('quota');
-    })).toThrow('restore-failed');
+    expect(() =>
+      withStorageRollback(storage, ['count', 'extra'], () => {
+        storage.setItem('count', '5');
+        storage.setItem('extra', 'added');
+        throw Error('quota');
+      }),
+    ).toThrow('restore-failed');
     expect(storage.getItem('count')).toBe('4');
     expect(storage.getItem('extra')).toBeNull();
     expect(storage.getItem('other')).toBe('keep');
@@ -56,13 +62,14 @@ describe('shared JSON client', () => {
     now = 10;
     await client.get('a');
     expect(fetcher).toHaveBeenCalledTimes(2);
-    client.evict(key => key === 'a');
+    client.evict((key) => key === 'a');
     await client.get('a');
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it('rejects HTTP errors without caching the failed response', async () => {
-    const fetcher = vi.fn<typeof fetch>()
+    const fetcher = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('', { status: 503 }))
       .mockResolvedValueOnce(Response.json('ready'));
     const client = createJsonClient({

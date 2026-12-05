@@ -19,28 +19,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve Prettier independently (E2.2)
+      - name: Resolve Vitest and coverage independently (E2.3/E2.4)
         run: |
           node --version && npm --version
-          npm pkg set 'devDependencies.prettier=3.9.10'
-          npm pkg set 'scripts.format:check=prettier --check src/shared unit eslint.config.mjs vitest.config.ts'
+          npm pkg set 'devDependencies.vitest=5.1.1' 'devDependencies.@vitest/coverage-v8=5.1.1'
+          npm pkg set 'scripts.test:unit=vitest run' 'scripts.test:coverage=vitest run --coverage'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
-      - name: Format scoped files in candidate checkout only
-        run: |
-          npx --no-install prettier --write src/shared unit eslint.config.mjs vitest.config.ts
-          npm run format:check
+      - name: Verify scoped formatting
+        run: npm run format:check
       - name: Enforce scoped lint
         run: npm run lint
       - name: Preserve existing quality checks
         run: |
           node --test qa/*.test.mjs
+          npm run test:unit
+          npm run test:coverage
+          node -e 'console.log(JSON.stringify(require("./coverage/coverage-summary.json").total))'
           npm run build
           npm audit --audit-level=low
-      - name: Retain reproducible Prettier candidate files
+      - name: Retain reproducible Vitest candidate files and coverage
         uses: actions/upload-artifact@v4
         with:
-          name: w2-e2-prettier-candidate
+          name: w2-e2-vitest-candidate
           path: |
             app/package.json
             app/package-lock.json
@@ -48,13 +49,14 @@ jobs:
             app/unit/
             app/eslint.config.mjs
             app/vitest.config.ts
+            app/coverage/
           retention-days: 7
       - name: Record generated manifests
         run: |
           node --input-type=module <<'JS'
           import {readFileSync} from 'node:fs';
           import {createHash} from 'node:crypto';
-          for(const file of ['package.json','package-lock.json','src/shared/json-client.ts','src/shared/storage-contract.ts','unit/shared.test.ts','eslint.config.mjs','vitest.config.ts']){
+          for(const file of ['package.json','package-lock.json','coverage/coverage-summary.json']){
             const bytes=readFileSync(file),data=bytes.toString('utf8');
             console.log('W2_FILE '+JSON.stringify({file,sha256:createHash('sha256').update(bytes).digest('hex'),chunks:Math.ceil(data.length/6000)}));
             for(let i=0;i<data.length;i+=6000)console.log('W2_CHUNK '+JSON.stringify({file,index:i/6000,data:data.slice(i,i+6000)}));
