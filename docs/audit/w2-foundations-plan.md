@@ -50,3 +50,17 @@
 
 - [47514511017](https://github.com/abdulrahmengazel/rihla/actions/runs/47514511017): CI الدائم بعد اعتماد Prettier ناجح؛ E2.2 مكتملة في النطاق المحدد.
 - [47514510980](https://github.com/abdulrahmengazel/rihla/actions/runs/47514510980): فشل مرشح Vitest أثناء توليد lockfile بخطأ npm 10 Arborist (edgesOut). لم تُنفذ اختبارات Vitest أو التغطية. تجربة حل التبعيات بواسطة إصدار npm 11 محدد في سجل CI، مع تسجيل peerDependencies وengines والتحقق من lockfile بواسطة npm ci الأصلي. لا تغيير في Node أو Vite أو TypeScript أو التبعيات المعتمدة في هذه الخطوة.
+
+## E2.3/E2.4 — نتيجة التحقق واعتماد الأدوات
+- [47517466556](https://github.com/abdulrahmengazel/rihla/actions/runs/47517466556): npm 11.21.3 حل التبعيات، وnpm ci الأصلي نجح؛ Vitest 5.1.1 وأربعة اختبارات مباشرة، 51/51 Node، lint وformat والبناء وaudit صفر ثغرات. [47517466567](https://github.com/abdulrahmengazel/rihla/actions/runs/47517466567): اختبارات الانحدار ناجحة للتبعيات السابقة. اعتماد manifest وlockfile الناتجين وإضافة test:coverage إلى CI الدائم، وحفظ تقرير التغطية لمدة 14 يوماً. الإغلاق النهائي بعد نجاح CI على التبعيات المعتمدة.
+
+| نطاق Vitest | Lines | Statements | Branches | Functions |
+|---|---:|---:|---:|---:|
+| جميع src | 5.06% | 1.89% | 1.25% | 0.86% |
+| shared/storage-contract.ts | 90% | 84% | 75% | 100% |
+| shared/json-client.ts | 79.41% | 78.04% | 70.37% | 71.42% |
+
+هذه تغطية Vitest وحده وليست تغطية Node أو Playwright. هدف 80% طويل المدى؛ الأولوية لاختبارات فشل التخزين والمهلة والإخلاء والـ cache ثم عقود core والخدمات والمنطق الدلالي. لا استثناء ملفات غير مغطاة لتحسين النسبة.
+
+## E2.5 — بوابات الجودة
+إضافة حدود عدم التراجع عند خط الأساس المقاس لجميع src (lines 5.06, statements 1.89, branches 1.25, functions 0.86) إلى Vitest؛ ترفع بعد توسيع الاختبارات. تبقى lint وformat محدودة النطاق، ويستمر Node وTypeScript/build وPlaywright المحلي والحي وفحص audit منخفض الخطورة. هذه بوابة CI للفرع وليست إعداد حماية main أو شرط دمج على مستوى المستودع. لا حذف أو نشر أو دمج. E2.5 وE2.6 بانتظار إثبات CI بعد الاعتماد.

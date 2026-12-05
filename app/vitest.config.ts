@@ -10,6 +10,13 @@ export default defineConfig({
       exclude: ['src/**/*.d.ts'],
       reporter: ['text', 'json-summary', 'html'],
       reportsDirectory: 'coverage',
+      // Vitest-only baseline; raise as coverage grows, never hide uncovered files.
+      thresholds: {
+        lines: 5.06,
+        statements: 1.89,
+        branches: 1.25,
+        functions: 0.86,
+      },
     },
   },
 });

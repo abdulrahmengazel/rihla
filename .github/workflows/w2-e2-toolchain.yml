@@ -1,8 +1,5 @@
 name: W2 E2 toolchain candidate
 on:
-  push:
-    branches: [engineering/w2-foundations]
-    paths: ['.github/workflows/w2-e2-toolchain.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +25,7 @@ jobs:
           npm view @vitest/coverage-v8@5.1.1 peerDependencies engines --json
           # npm 10 Arborist failed during peer dependency resolution (edgesOut).
           # Use an explicitly logged npm 11 release only for lockfile generation.
-          resolver=$(npm view npm@11 version --json | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);console.log(Array.isArray(v)?v.at(-1):v)})')
+          resolver=11.21.3
           echo "Lockfile resolver: npm@$resolver"
           npx --yes --package="npm@$resolver" npm --version
           npx --yes --package="npm@$resolver" npm install --package-lock-only --ignore-scripts --no-audit --no-fund
