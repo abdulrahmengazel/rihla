@@ -24,8 +24,17 @@ jobs:
           node --version && npm --version
           npm pkg set 'devDependencies.vitest=5.1.1' 'devDependencies.@vitest/coverage-v8=5.1.1'
           npm pkg set 'scripts.test:unit=vitest run' 'scripts.test:coverage=vitest run --coverage'
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm view vitest@5.1.1 peerDependencies engines --json
+          npm view @vitest/coverage-v8@5.1.1 peerDependencies engines --json
+          # npm 10 Arborist failed during peer dependency resolution (edgesOut).
+          # Use an explicitly logged npm 11 release only for lockfile generation.
+          resolver=$(npm view npm@11 version --json | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);console.log(Array.isArray(v)?v.at(-1):v)})')
+          echo "Lockfile resolver: npm@$resolver"
+          npx --yes --package="npm@$resolver" npm --version
+          npx --yes --package="npm@$resolver" npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          # Verify the generated lockfile using the unchanged CI npm version.
           npm ci --no-audit --no-fund
+          npm ls --depth=0
       - name: Verify scoped formatting
         run: npm run format:check
       - name: Enforce scoped lint

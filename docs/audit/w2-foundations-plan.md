@@ -47,3 +47,6 @@
 - [47320829791](https://github.com/abdulrahmengazel/rihla/actions/runs/47320829791): Prettier 3.9.10؛ format:check وlint و51/51 Node والبناء وaudit صفر ثغرات. اعتماد الملفات السبعة الناتجة عن CI دون تنسيق شامل؛ إضافة format:check إلى CI الدائم. إغلاق E2.2 مشروط بنجاح CI بعد الاعتماد.
 ## E2.3/E2.4 — مرشح Vitest والتغطية
 اختبار Vitest 5.1.1 و@vitest/coverage-v8 5.1.1 في checkout معزول بعد تثبيت ESLint وPrettier. npm ci ثم lint/format واختبارات Node وVitest والتغطية والبناء وaudit. لا ترقية Vite أو TypeScript، ولا تغيير ملفات المصحف، ولا فرض حد 80% قبل قياس baseline. لا اعتماد lockfile حتى نجاح الاختبارات.
+
+- [47514511017](https://github.com/abdulrahmengazel/rihla/actions/runs/47514511017): CI الدائم بعد اعتماد Prettier ناجح؛ E2.2 مكتملة في النطاق المحدد.
+- [47514510980](https://github.com/abdulrahmengazel/rihla/actions/runs/47514510980): فشل مرشح Vitest أثناء توليد lockfile بخطأ npm 10 Arborist (edgesOut). لم تُنفذ اختبارات Vitest أو التغطية. تجربة حل التبعيات بواسطة إصدار npm 11 محدد في سجل CI، مع تسجيل peerDependencies وengines والتحقق من lockfile بواسطة npm ci الأصلي. لا تغيير في Node أو Vite أو TypeScript أو التبعيات المعتمدة في هذه الخطوة.
