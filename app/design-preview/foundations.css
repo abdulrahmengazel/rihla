@@ -58,8 +58,7 @@ body { margin: 0; }
 .d1-swatch { display: grid; align-content: center; gap: var(--space-1); padding: var(--space-3); min-height: 80px; border-radius: var(--radius-small); overflow-wrap: anywhere; }
 .d1-preview .rds-field small { color: var(--error); }
 .d1-preview .rds-field input { min-width: 0; width: 100%; }
-.d1-preview .rds-button, .d1-preview .rds-icon-button { min-height: var(--touch); }
-.d1-preview .rds-icon-button { min-width: var(--touch); }
+.d1-preview .rds-button, .d1-preview .rds-icon-button { min-height: var(--touch); min-width: var(--touch); }
 .d1-preview .rds-card[data-variant="hero"] { border-start-start-radius: var(--radius-large); }
 .d1-preview .rds-card[data-variant="filled"] { box-shadow: var(--elevation-1); }
 .d1-preview .rds-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }

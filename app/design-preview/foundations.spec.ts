@@ -32,7 +32,10 @@ for (const width of [320, 390, 1280]) {
     const root = page.locator('.rds');
     await expect(root).toHaveAttribute('dir', 'rtl');
     for (const [theme, label] of [['light', 'فاتح'], ['dark', 'داكن']]) {
-      await page.getByRole('button', { name: label, exact: true }).click();
+      const themeButton = page.getByRole('button', { name: label, exact: true });
+      await themeButton.click();
+      // Measure settled targets, not the transient :active scale animation.
+      await expect(themeButton).toHaveCSS('transform', 'none');
       await expect(root).toHaveAttribute('data-theme', theme);
       await page.evaluate(() => document.fonts.ready);
       const colors = await root.evaluate((node, roles) => Object.fromEntries(roles.map(role => [role, getComputedStyle(node).getPropertyValue('--' + role).trim()])), [...new Set(pairs.flatMap(([a, b]) => [a, b]))]);
@@ -44,9 +47,15 @@ for (const width of [320, 390, 1280]) {
       });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       for (const button of await page.getByRole('button').all()) {
+        await expect(button).toHaveCSS('transform', 'none');
+        const size = await button.evaluate(node => ({ width: node.offsetWidth, height: node.offsetHeight }));
+        expect(size.height).toBeGreaterThanOrEqual(48);
+        expect(size.width).toBeGreaterThanOrEqual(48);
         const box = await button.boundingBox();
-        expect(box?.height).toBeGreaterThanOrEqual(48);
-        expect(box?.width).toBeGreaterThanOrEqual(48);
+        expect(box).not.toBeNull();
+        // WebKit may quantize the visual rectangle by a fraction of a CSS pixel.
+        expect(box!.height).toBeGreaterThanOrEqual(48 - 0.01);
+        expect(box!.width).toBeGreaterThanOrEqual(48 - 0.01);
       }
       await expect(page.locator('.d1-number').first()).toHaveCSS('direction', 'ltr');
       await info.attach(theme + '-' + width + '-contrast', { body: JSON.stringify(ratios, null, 2), contentType: 'application/json' });
@@ -63,8 +72,12 @@ test('system appearance, focus, disabled, interactions and reduced motion', asyn
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await expect(page.locator('.rds')).toHaveAttribute('data-theme', 'light');
   const increase = page.getByRole('button', { name: 'زيادة', exact: true });
-  await increase.focus();
+  // Pointer interaction followed by programmatic focus does not guarantee :focus-visible.
+  // Navigate with the keyboard from the last appearance control instead.
+  await page.getByRole('button', { name: 'النظام', exact: true }).focus();
+  await page.keyboard.press('Tab');
   await expect(increase).toBeFocused();
+  expect(await increase.evaluate(node => node.matches(':focus-visible'))).toBe(true);
   await expect(increase).toHaveCSS('outline-style', 'solid');
   await expect(increase).toHaveCSS('transition-duration', '0s');
   await page.keyboard.press('Enter');
