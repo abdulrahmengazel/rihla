@@ -1,0 +1,37 @@
+name: W2 D1 isolated design foundations
+on:
+  push:
+    branches: [engineering/w2-foundations]
+    paths:
+      - 'app/design-preview/**'
+      - 'app/playwright.d1.config.ts'
+      - '.github/workflows/w2-d1-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/engineering/w2-foundations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install tsc --project design-preview/tsconfig.json
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: npx --no-install playwright test --config=playwright.d1.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w2-d1-preview-evidence
+          path: |
+            app/playwright-report/d1/
+            app/test-results/
+          if-no-files-found: warn
+          retention-days: 14
