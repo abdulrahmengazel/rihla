@@ -9,6 +9,7 @@ for(const width of [320,390,1280])test('worship layout and navigation at '+width
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await expect(nav.locator('button[aria-pressed="true"]')).toHaveCount(1);
+  await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:test.info().outputPath('worship-'+name+'-'+width+'.png'),fullPage:true});
  };
  await expect(nav.getByRole('button',{name:'الصلاة',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -22,6 +23,9 @@ for(const width of [320,390,1280])test('worship layout and navigation at '+width
  await page.getByRole('button',{name:'فتح الأذكار',exact:true}).first().click();
  const counter=page.getByRole('button',{name:'زيادة العداد',exact:true});
  await expect(counter).toBeVisible();
+ const reset=page.getByRole('button',{name:'تصفير',exact:true});
+ await expect(reset).toHaveCSS('white-space','nowrap');
+ expect((await reset.boundingBox())!.width).toBeGreaterThanOrEqual(72);
  await counter.click();
  await expect(counter).toBeVisible();
  await checkLayout('counter');
