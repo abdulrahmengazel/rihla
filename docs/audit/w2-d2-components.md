@@ -16,3 +16,6 @@
 
 ## الجولة الثانية والتوسعة
 [48343682410](https://github.com/abdulrahmengazel/rihla/actions/runs/48343682410): التحقق المعزول ناجح (14 حالة مقررة)، و[48343682961](https://github.com/abdulrahmengazel/rihla/actions/runs/48343682961): CI العام ناجح على ef45b3f. 4ca746f يضيف 9 مكونات مجال و3 مكونات إحصاءات إلى المعاينة، دون تغيير مكونات الإنتاج. a5122e6 يضيف اختبار تفاعل على المحركين (16 حالة إجمالية مقررة)، مع فحص عداد الذكر، حفظ الدعاء، تقدم البرنامج، حذف عمل الخير، تحديد يوم وبيانات المقارنة المفقودة. التحقق الجديد غير مكتمل. يبقى جرد حالات layouts/templates/typography واعتماد الهوية، ولا ترحيل أو نشر.
+
+## الجولة الثالثة — التخطيطات والقوالب والخطوط
+[48347629864](https://github.com/abdulrahmengazel/rihla/actions/runs/48347629864): نجاح التحقق المعزول (16 حالة مقررة)، و[48347630060](https://github.com/abdulrahmengazel/rihla/actions/runs/48347630060): نجاح CI العام على a5122e6. 29e9799 يضيف Typography وIcon وIconButton وAdaptiveNavigation وListDetailLayout وTemplateSection وSettingsTemplate وFeedTemplate وAdhkarLibraryTemplate إلى الكتالوج. 976941d يضيف اختبار التنقل والقوالب على المقاسين 390 و1280 والمحركين (20 حالة مقررة إجمالاً). تبقى معاينة AppShell المستقلة والقوالب الأخرى غير المعروضة ومراجعة الهوية البصرية. لا تغيير لقارئ المصحف ولا دمج أو نشر. التحقق الجديد غير مكتمل.
