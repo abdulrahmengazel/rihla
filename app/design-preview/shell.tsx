@@ -16,6 +16,7 @@ const items = [
   {id:'stats',label:'الإحصاءات',icon:<Icon name="stats"/>},
 ];
 function ShellPreview() {
+  const baseline = new URLSearchParams(location.search).get('design') === 'baseline';
   const [active,setActive] = useState('home');
   const [theme,setTheme] = useState<Theme>('light');
   const [prayers,setPrayers] = useState<PrayerEntry[]>([{id:'fajr',name:'الفجر',time:'06:00',done:false}]);
@@ -24,7 +25,7 @@ function ShellPreview() {
   const [saved,setSaved] = useState('');
   const next = {name:'الفجر',time:'06:00',onOpen:()=>setActive('prayer')};
   const title = items.find(item=>item.id===active)?.label ?? 'اليوم';
-  return <div className="d1-preview"><ThemeProvider theme={theme}>
+  return <div className={baseline ? "d3-baseline" : "d1-preview"}><ThemeProvider theme={theme}>
     <AppShell title={title} items={items} active={active} onNavigate={setActive} actions={<Button variant="tonal" onClick={()=>setTheme(t=>t==='light'?'dark':'light')}>تبديل المظهر</Button>}>
       {active==='home' && <TodayDashboardTemplate prayer={next} quran={{title:'ورد تجريبي',read:2,target:5,onOpen:()=>setActive('program')}} habits={<Card>بيانات تجريبية فقط</Card>}/>}
       {active==='prayer' && <PrayerDashboardTemplate next={next} timeline={{prayers,onToggle:(id,done)=>setPrayers(old=>old.map(p=>p.id===id?{...p,done}:p))}} night={{start:'02:00',end:'06:00'}}/>}
