@@ -66,3 +66,6 @@ body { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .d1-preview .rds { --motion: 0ms; }
 }
+
+/* Full-screen shell must not inherit the catalog's outer preview padding. */
+.d1-preview .rds:has(> .rds-shell) { padding: 0; }
