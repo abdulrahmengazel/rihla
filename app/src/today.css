@@ -5,7 +5,7 @@
 }
 .rihla-today-overview > * { min-width: 0; }
 .rihla-today-overview .v4-compact-hero { display: grid; }
-@media (max-width: 599px) {
+@media (max-width: 359px) {
   .today-summary > .rds-grid { grid-template-columns: minmax(0, 1fr); }
   .today-summary > .rds-grid > * { grid-column: 1 / -1; }
 }
