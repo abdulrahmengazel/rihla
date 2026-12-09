@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const width of [390, 1280]) {
+for (const width of [320, 390, 1280]) {
   test('catalog layout and interaction at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/design-preview/catalog.html');
@@ -11,8 +11,11 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('button', { name: 'معطل' })).toBeDisabled();
     const field = page.getByRole('textbox', { name: 'عنوان', exact: true });
     await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription('العنوان مطلوب');
     await field.fill('اختبار');
     await expect(field).toHaveAttribute('aria-invalid', 'false');
+    await expect(field).toHaveAccessibleName('عنوان');
+    await expect(field).toHaveAccessibleDescription('');
     await page.getByRole('button', { name: 'خطأ', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText('تعذر تحميل المحتوى');
     await page.getByRole('button', { name: 'إعادة المحاولة' }).click();
@@ -33,6 +36,7 @@ for (const width of [390, 1280]) {
       await expect(dialog).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog).not.toBeVisible();
+      await expect(button).toBeFocused();
     }
   });
 }
