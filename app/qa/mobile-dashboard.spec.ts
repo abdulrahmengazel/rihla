@@ -16,3 +16,21 @@ for(const width of [320,360,412])test('compact dashboard at '+width,async({page}
  await expect(page.getByRole('navigation').getByRole('button',{name:'رحلتي',exact:true})).toHaveAttribute('aria-current','page');
  await expect(page.getByRole('button',{name:'الختمة',exact:true})).toBeVisible();
 });
+
+for(const width of [320,390,1280])test('daily overview responsive layout at '+width,async({page})=>{
+ await page.setViewportSize({width,height:800});
+ await page.goto('/');
+ await page.evaluate(()=>document.fonts.ready);
+ const overview=page.locator('.rihla-today-overview');
+ await expect(overview).toBeVisible();
+ const hero=overview.locator('.v4-compact-hero');
+ await expect(hero).toBeVisible();
+ const prayer=overview.locator(':scope > .rds-card');
+ await expect(prayer).toHaveCount(1);
+ const a=await prayer.boundingBox(),b=await hero.boundingBox();
+ expect(a).not.toBeNull();expect(b).not.toBeNull();
+ if(width>=1024)expect(Math.abs(a!.y-b!.y)).toBeLessThan(2);
+ else expect(b!.y).toBeGreaterThan(a!.y);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:test.info().outputPath('daily-overview-'+width+'.png'),fullPage:true});
+});
