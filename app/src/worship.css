@@ -1,0 +1,26 @@
+.rihla-worship { min-width: 0; }
+.rihla-worship-nav > button { flex: 1 1 0; padding-inline: 8px; }
+.rihla-prayer-overview, .rihla-dua-filters, .rihla-dua-results {
+  display: grid;
+  gap: var(--space);
+  grid-template-columns: minmax(0, 1fr);
+}
+.rihla-worship-field { display: grid; gap: 8px; min-width: 0; }
+.rihla-worship-field select {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.rihla-dhikr-detail { min-width: 0; }
+.rihla-dhikr-detail .rds-row > button { flex: 1 1 0; padding-inline: 12px; }
+@media (min-width: 768px) {
+  .rihla-prayer-overview:has(> :nth-child(2)), .rihla-dua-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.rihla-dua-results { max-width: 760px; width: 100%; margin-inline: auto; }
