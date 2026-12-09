@@ -17,11 +17,14 @@ for (const width of [320, 1280]) {
     await nav.getByRole('button',{name:'الملاحظات',exact:true}).click();
     await page.getByRole('textbox',{name:'ماذا تعلمت اليوم؟'}).fill('ملاحظة اختبار');
     await page.getByRole('button',{name:'حفظ الملاحظة'}).click();
-    await expect(page.getByText('ملاحظة اختبار',{exact:true})).toBeVisible();
+    await expect(page.getByRole('region',{name:'الملاحظات السابقة'}).getByText('ملاحظة اختبار',{exact:true})).toBeVisible();
     await nav.getByRole('button',{name:'الإحصاءات',exact:true}).click();
     await expect(page.getByRole('heading',{name:'نشاط تجريبي'})).toBeVisible();
     await nav.getByRole('button',{name:'الصلاة',exact:true}).click();
     await expect(page.getByRole('checkbox',{name:'تسجيل صلاة الفجر'})).toBeChecked();
+    await nav.getByRole('button',{name:'الملاحظات',exact:true}).click();
+    await expect(page.getByRole('region',{name:'الملاحظات السابقة'}).getByText('ملاحظة اختبار',{exact:true})).toBeVisible();
+    await expect(page.getByRole('textbox',{name:'ماذا تعلمت اليوم؟'})).toHaveValue('ملاحظة اختبار');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
