@@ -22,3 +22,10 @@
 
 ## الجولة الرابعة — AppShell والقوالب المتكاملة
 [48350484322](https://github.com/abdulrahmengazel/rihla/actions/runs/48350484322): CI العام ناجح على 976941d؛ [48350484490](https://github.com/abdulrahmengazel/rihla/actions/runs/48350484490) لم يكن قد اكتمل عند بدء هذه الجولة. أضيفت معاينة مستقلة `app/design-preview/shell.html` مع `shell.tsx` لتجربة AppShell وTodayDashboardTemplate وPrayerDashboardTemplate وProgramDetailsTemplate وJournalTemplate وAnalyticsTemplate باستخدام حالة React محلية وبيانات تجريبية. فحص TypeScript يشمل المعاينة، وf0cf628 يضيف أربع حالات على 320/1280 وChromium/WebKit (24 حالة مقررة إجمالاً)، تشمل اتجاه التنقل والمظهر وحفظ الحالة أثناء الانتقال دون تخزين دائم. القوالب القرآنية القديمة القائمة على بطاقات الآيات خارج هذه المعاينة كي لا تختلط بقرار قارئ المصحف الرسمي. لا قبول نهائي أو دمج أو نشر.
+
+## تقرير القبول الهندسي
+- [48350484490](https://github.com/abdulrahmengazel/rihla/actions/runs/48350484490): 20/20.
+- [48351266855](https://github.com/abdulrahmengazel/rihla/actions/runs/48351266855): 20/24؛ أربع حالات Shell توقفت بسبب تطابق النص في textarea وبطاقة التاريخ. 6930390 قيد المحدد بمنطقة الملاحظات السابقة وأضاف فحص العودة.
+- [48352095974](https://github.com/abdulrahmengazel/rihla/actions/runs/48352095974): 24/24 على المحركين؛ [48352095982](https://github.com/abdulrahmengazel/rihla/actions/runs/48352095982): CI العام ناجح. [أدلة الاختبارات](https://github.com/abdulrahmengazel/rihla/actions/runs/48352095974/artifacts/16307268529).
+- مراجعة الفرق من 78c717e إلى 6930390: عشرة ملفات، سبعة في design-preview، ملف إنتاجي واحد primitives.tsx (إصلاح اسم TextField)، وثيقتان. لا تغييرات لقارئ المصحف أو تبعيات أو ملفات النشر.
+- النطاق المنجز: الكتالوج وShell والقوالب غير القرآنية المعروضة، مع إعادة استخدام التصميم الحالي. القوالب القديمة QuranLibraryTemplate/QuranReaderTemplate وAyahCard ليست مرشحاً لترحيل قارئ المصحف. لم يجر اعتماد بصري أو تدقيق شامل لكل حالة وصول، ولا اختبار جهاز فعلي. Storybook مؤجل. D2 مقبولة آلياً ضمن هذا النطاق فقط؛ اعتماد D1/D2 البصري وقرار بدء D3 خارج القبول الآلي. لا دمج أو نشر.
