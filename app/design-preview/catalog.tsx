@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button, Card, Stack, TextField, Progress, ThemeProvider, type Theme } from '../src/design/primitives';
 import { Dialog, BottomSheet, Snackbar, Skeleton } from '../src/design/feedback';
-import { ContentBoundary, type ContentStatus } from '../src/design/templates';
+import { ContentBoundary, TemplateSection, SettingsTemplate, FeedTemplate, AdhkarLibraryTemplate, type ContentStatus } from '../src/design/templates';
 import { PrayerTimeline, HabitCard, JournalCard, PrayerCard, LastThirdCard, QuranCard, DhikrCategory, DhikrCard, DuaCard, ProgramCard, ProgramTimeline, CharityCard, type PrayerEntry, type ProgramStep } from '../src/design/domain';
 import { StatCard, ProgressRing, WeeklyBarChart, MonthlyTrendChart, ActivityHeatmap, ComparisonCard } from '../src/design/analytics';
-import { ResponsiveGrid } from '../src/design/layouts';
+import { ResponsiveGrid, AdaptiveNavigation, ListDetailLayout } from '../src/design/layouts';
+import { Typography, Icon, IconButton } from '../src/design/typography';
 import './foundations.css';
 
 const variants = ['filled', 'tonal', 'outlined', 'text'] as const;
@@ -24,6 +25,11 @@ function Catalog() {
   const [charity, setCharity] = useState(true);
   const [steps, setSteps] = useState<ProgramStep[]>([{id:'first',label:'الخطوة الأولى',done:false}]);
   const [selected, setSelected] = useState<string>();
+  const [destination, setDestination] = useState('home');
+  const [detail, setDetail] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [showFeed, setShowFeed] = useState(true);
+  const [showCategory, setShowCategory] = useState(false);
   const data = [{label:'السبت',value:4},{label:'الأحد',value:null},{label:'الاثنين',value:0}];
   const notify = () => setNotice(true);
   return <div className="d1-preview"><ThemeProvider theme={theme}><main className="d1-content"><Stack>
@@ -60,6 +66,21 @@ function Catalog() {
       {charity && <CharityCard title="عمل خير تجريبي" detail="بيانات توضيحية" date="2026-12-09" onRemove={() => setCharity(false)}/>}
     </ResponsiveGrid>
     <h2>الإحصاءات</h2><ResponsiveGrid><StatCard label="قيمة مفقودة" value={null}/><Card><ProgressRing label="نسبة الإنجاز" value={40}/></Card><WeeklyBarChart title="النشاط التجريبي" data={data}/><MonthlyTrendChart title="الاتجاه التجريبي" data={data}/><ComparisonCard title="مقارنة الفترات" current={40} previous={null}/><ActivityHeatmap title="سجل النشاط" days={[{date:'2026-12-09',day:9,value:50},{date:'2026-12-10',day:10,value:null}]} selected={selected} onSelect={setSelected}/></ResponsiveGrid>
+    <TemplateSection title="الخطوط والأيقونات">
+      <Card><Stack>
+        {(['display','headline','title','body','label'] as const).map(variant => <Typography key={variant} variant={variant}>نموذج الخط العربي — {variant}</Typography>)}
+        <div className="d1-actions"><Icon name="back"/><Icon name="forward"/><IconButton icon="settings" label="إعدادات تجريبية" onClick={notify}/></div>
+      </Stack></Card>
+    </TemplateSection>
+    <TemplateSection title="التخطيطات">
+      <AdaptiveNavigation label="تنقل تجريبي" items={[{id:'home',label:'الرئيسية التجريبية',icon:<Icon name="home"/>},{id:'more',label:'المزيد التجريبي',icon:<Icon name="more"/>}]} active={destination} onNavigate={setDestination}/>
+      <ListDetailLayout showDetail={detail} list={<Button onClick={() => setDetail(true)}>فتح التفاصيل التجريبية</Button>} detail={<Stack><p>تفاصيل تجريبية</p><Button onClick={() => setDetail(false)}>رجوع إلى القائمة</Button></Stack>}/>
+    </TemplateSection>
+    <TemplateSection title="القوالب">
+      <SettingsTemplate groups={[{id:'demo',title:'خيارات تجريبية',items:[{id:'option',label:'خيار العرض',control:<input type="checkbox" aria-label="تفعيل خيار العرض" checked={enabled} onChange={e => setEnabled(e.target.checked)}/>}]}]}/>
+      <FeedTemplate title="قائمة تجريبية" action={<Button onClick={() => setShowFeed(v => !v)}>تبديل عناصر القائمة</Button>} items={showFeed?[{id:'demo',content:<Card>عنصر تجريبي</Card>}]:[]} emptyTitle="القائمة التجريبية فارغة"/>
+      <AdhkarLibraryTemplate categories={[{id:'demo',title:'فئة أذكار تجريبية',completed:0,total:1,onOpen:()=>setShowCategory(true)}]} detail={showCategory?<p>تفاصيل فئة الأذكار</p>:undefined} onBack={()=>setShowCategory(false)}/>
+    </TemplateSection>
   </Stack></main></ThemeProvider></div>;
 }
 createRoot(document.getElementById('root')!).render(<Catalog />);
