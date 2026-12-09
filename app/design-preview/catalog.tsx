@@ -7,6 +7,7 @@ import { PrayerTimeline, HabitCard, JournalCard, PrayerCard, LastThirdCard, Qura
 import { StatCard, ProgressRing, WeeklyBarChart, MonthlyTrendChart, ActivityHeatmap, ComparisonCard } from '../src/design/analytics';
 import { ResponsiveGrid, AdaptiveNavigation, ListDetailLayout } from '../src/design/layouts';
 import { Typography, Icon, IconButton } from '../src/design/typography';
+import { SectionNavigation, worshipSections, journeySections, type WorshipSection, type JourneySection } from './section-navigation';
 import './foundations.css';
 
 const variants = ['filled', 'tonal', 'outlined', 'text'] as const;
@@ -30,6 +31,8 @@ function Catalog() {
   const [enabled, setEnabled] = useState(false);
   const [showFeed, setShowFeed] = useState(true);
   const [showCategory, setShowCategory] = useState(false);
+  const [worshipSection, setWorshipSection] = useState<WorshipSection>('prayer');
+  const [journeySection, setJourneySection] = useState<JourneySection>('programs');
   const data = [{label:'السبت',value:4},{label:'الأحد',value:null},{label:'الاثنين',value:0}];
   const notify = () => setNotice(true);
   return <div className="d1-preview"><ThemeProvider theme={theme}><main className="d1-content"><Stack>
@@ -75,6 +78,14 @@ function Catalog() {
     <TemplateSection title="التخطيطات">
       <AdaptiveNavigation label="تنقل تجريبي" items={[{id:'home',label:'الرئيسية التجريبية',icon:<Icon name="home"/>},{id:'more',label:'المزيد التجريبي',icon:<Icon name="more"/>}]} active={destination} onNavigate={setDestination}/>
       <ListDetailLayout showDetail={detail} list={<Button onClick={() => setDetail(true)}>فتح التفاصيل التجريبية</Button>} detail={<Stack><p>تفاصيل تجريبية</p><Button onClick={() => setDetail(false)}>رجوع إلى القائمة</Button></Stack>}/>
+    </TemplateSection>
+    <TemplateSection title="التنقل الفرعي المشترك — D3.1">
+      <Card><Stack><SectionNavigation items={worshipSections} active={worshipSection} onSection={setWorshipSection} label="أقسام العبادات"/>
+        <p role="status" aria-label="قسم العبادة المحدد">{worshipSection}</p>
+      </Stack></Card>
+      <Card><Stack><SectionNavigation items={journeySections} active={journeySection} onSection={setJourneySection} label="أقسام رحلتي"/>
+        <p role="status" aria-label="قسم الرحلة المحدد">{journeySection}</p>
+      </Stack></Card>
     </TemplateSection>
     <TemplateSection title="القوالب">
       <SettingsTemplate groups={[{id:'demo',title:'خيارات تجريبية',items:[{id:'option',label:'خيار العرض',control:<input type="checkbox" aria-label="تفعيل خيار العرض" checked={enabled} onChange={e => setEnabled(e.target.checked)}/>}]}]}/>
