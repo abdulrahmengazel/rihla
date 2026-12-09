@@ -56,3 +56,30 @@ test('domain and analytics catalog interactions', async ({ page }) => {
   await expect(day).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('لا تتوفر بيانات كافية للمقارنة')).toBeVisible();
 });
+
+for (const width of [390, 1280]) {
+  test('navigation and templates at ' + width, async ({ page }) => {
+    await page.setViewportSize({width,height:800});
+    await page.goto('/design-preview/catalog.html');
+    const nav = page.getByRole('navigation',{name:'تنقل تجريبي'});
+    await nav.getByRole('button',{name:'المزيد التجريبي'}).click();
+    await expect(nav.getByRole('button',{name:'المزيد التجريبي'})).toHaveAttribute('aria-current','page');
+    await expect(nav.getByRole('button',{name:'الرئيسية التجريبية'})).not.toHaveAttribute('aria-current','page');
+    await page.getByRole('button',{name:'فتح التفاصيل التجريبية'}).click();
+    await expect(page.getByText('تفاصيل تجريبية',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'رجوع إلى القائمة'}).click();
+    await expect(page.getByRole('button',{name:'فتح التفاصيل التجريبية'})).toBeVisible();
+    await page.getByRole('checkbox',{name:'تفعيل خيار العرض'}).check();
+    await expect(page.getByRole('checkbox',{name:'تفعيل خيار العرض'})).toBeChecked();
+    await page.getByRole('button',{name:'تبديل عناصر القائمة'}).click();
+    await expect(page.getByText('القائمة التجريبية فارغة')).toBeVisible();
+    await page.getByRole('button',{name:'تبديل عناصر القائمة'}).click();
+    await expect(page.getByText('عنصر تجريبي',{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'فتح الأذكار',exact:true}).last().click();
+    await expect(page.getByText('تفاصيل فئة الأذكار')).toBeVisible();
+    await page.getByRole('button',{name:'العودة إلى الأذكار'}).click();
+    await expect(page.getByText('فئة أذكار تجريبية')).toBeVisible();
+    await expect(page.getByRole('button',{name:'إعدادات تجريبية'})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
