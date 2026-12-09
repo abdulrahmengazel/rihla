@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Button, Card, Stack, TextField, Progress, ThemeProvider, type Theme } from '../src/design/primitives';
 import { Dialog, BottomSheet, Snackbar, Skeleton } from '../src/design/feedback';
 import { ContentBoundary, type ContentStatus } from '../src/design/templates';
-import { PrayerTimeline, HabitCard, JournalCard, type PrayerEntry } from '../src/design/domain';
-import { StatCard, ProgressRing, WeeklyBarChart } from '../src/design/analytics';
+import { PrayerTimeline, HabitCard, JournalCard, PrayerCard, LastThirdCard, QuranCard, DhikrCategory, DhikrCard, DuaCard, ProgramCard, ProgramTimeline, CharityCard, type PrayerEntry, type ProgramStep } from '../src/design/domain';
+import { StatCard, ProgressRing, WeeklyBarChart, MonthlyTrendChart, ActivityHeatmap, ComparisonCard } from '../src/design/analytics';
 import { ResponsiveGrid } from '../src/design/layouts';
 import './foundations.css';
 
@@ -19,6 +19,13 @@ function Catalog() {
   const [count, setCount] = useState(0);
   const [value, setValue] = useState('');
   const [prayers, setPrayers] = useState<PrayerEntry[]>([{ id: 'fajr', name: 'الفجر', time: '06:00', done: false }]);
+  const [dhikr, setDhikr] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const [charity, setCharity] = useState(true);
+  const [steps, setSteps] = useState<ProgramStep[]>([{id:'first',label:'الخطوة الأولى',done:false}]);
+  const [selected, setSelected] = useState<string>();
+  const data = [{label:'السبت',value:4},{label:'الأحد',value:null},{label:'الاثنين',value:0}];
+  const notify = () => setNotice(true);
   return <div className="d1-preview"><ThemeProvider theme={theme}><main className="d1-content"><Stack>
     <h1>كتالوج مكونات رحلة</h1>
     <p>معاينة D2 معزولة — بيانات تجريبية، ألوان D1 مرشحة.</p>
@@ -40,7 +47,19 @@ function Catalog() {
       <HabitCard name="هدف تجريبي" value={count} target={10} onChange={setCount}/>
       <JournalCard date="2026-12-09" value={value} onChange={setValue} onSave={() => setNotice(true)}/>
     </ResponsiveGrid>
-    <h2>الإحصاءات</h2><ResponsiveGrid><StatCard label="قيمة مفقودة" value={null}/><Card><ProgressRing label="نسبة الإنجاز" value={40}/></Card><WeeklyBarChart title="النشاط التجريبي" data={[{label:'السبت',value:4},{label:'الأحد',value:null},{label:'الاثنين',value:0}]}/></ResponsiveGrid>
+    <h2>مكونات العبادة والبرامج</h2>
+    <ResponsiveGrid>
+      <PrayerCard name="الفجر" time="06:00" countdown="00:15" location="موقع تجريبي" onOpen={notify}/>
+      <LastThirdCard start="02:00" end="06:00" onOpen={notify}/>
+      <QuranCard title="ورد القرآن" read={2} target={5} onOpen={notify}/>
+      <DhikrCategory title="مجموعة تجريبية" completed={1} total={3} onOpen={notify}/>
+      <DhikrCard text="سبحان الله" value={dhikr} target={33} onChange={setDhikr}/>
+      <DuaCard title="دعاء تجريبي" text="رب اغفر لي" saved={saved} onBookmark={() => setSaved(v => !v)}/>
+      <ProgramCard title="برنامج تجريبي" completed={steps.filter(s => s.done).length} total={steps.length} onOpen={notify}/>
+      <ProgramTimeline steps={steps} onToggle={(id,done) => setSteps(items => items.map(s => s.id === id ? {...s,done} : s))}/>
+      {charity && <CharityCard title="عمل خير تجريبي" detail="بيانات توضيحية" date="2026-12-09" onRemove={() => setCharity(false)}/>}
+    </ResponsiveGrid>
+    <h2>الإحصاءات</h2><ResponsiveGrid><StatCard label="قيمة مفقودة" value={null}/><Card><ProgressRing label="نسبة الإنجاز" value={40}/></Card><WeeklyBarChart title="النشاط التجريبي" data={data}/><MonthlyTrendChart title="الاتجاه التجريبي" data={data}/><ComparisonCard title="مقارنة الفترات" current={40} previous={null}/><ActivityHeatmap title="سجل النشاط" days={[{date:'2026-12-09',day:9,value:50},{date:'2026-12-10',day:10,value:null}]} selected={selected} onSelect={setSelected}/></ResponsiveGrid>
   </Stack></main></ThemeProvider></div>;
 }
 createRoot(document.getElementById('root')!).render(<Catalog />);
