@@ -1,4 +1,7 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["preview.tsx"]
+  "include": [
+    "preview.tsx",
+    "catalog.tsx"
+  ]
 }
