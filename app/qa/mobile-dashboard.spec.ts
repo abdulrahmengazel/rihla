@@ -29,7 +29,15 @@ for(const width of [320,390,1280])test('daily overview responsive layout at '+wi
  await expect(prayer).toHaveCount(1);
  const a=await prayer.boundingBox(),b=await hero.boundingBox();
  expect(a).not.toBeNull();expect(b).not.toBeNull();
- if(width>=1024)expect(Math.abs(a!.y-b!.y)).toBeLessThan(2);
+ if(width>=1024){
+  expect(Math.abs(a!.y-b!.y)).toBeLessThan(2);
+  const cards=page.locator('.today-summary .rds-grid > *');
+  await expect(cards).toHaveCount(4);
+  const boxes=await Promise.all([0,1,2,3].map(i=>cards.nth(i).boundingBox()));
+  expect(Math.abs(boxes[0]!.y-boxes[1]!.y)).toBeLessThan(2);
+  expect(Math.abs(boxes[2]!.y-boxes[3]!.y)).toBeLessThan(2);
+  expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y);
+ }
  else expect(b!.y).toBeGreaterThan(a!.y);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.screenshot({path:test.info().outputPath('daily-overview-'+width+'.png'),fullPage:true});
