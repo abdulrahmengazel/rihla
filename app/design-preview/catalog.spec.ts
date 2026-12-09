@@ -40,3 +40,19 @@ for (const width of [320, 390, 1280]) {
     }
   });
 }
+
+test('domain and analytics catalog interactions', async ({ page }) => {
+  await page.goto('/design-preview/catalog.html');
+  await page.getByRole('button', { name: 'زيادة العداد' }).click();
+  await expect(page.getByRole('progressbar', { name: 'تقدم الذكر' })).toHaveAttribute('value', '1');
+  await page.getByRole('button', { name: 'حفظ الدعاء' }).click();
+  await expect(page.getByRole('button', { name: 'إزالة الدعاء من المفضلة' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('checkbox', { name: 'الخطوة الأولى' }).check();
+  await expect(page.getByRole('progressbar', { name: 'أيام البرنامج' })).toHaveAttribute('value', '1');
+  await page.getByRole('button', { name: 'حذف عمل الخير' }).click();
+  await expect(page.getByText('عمل خير تجريبي')).toHaveCount(0);
+  const day = page.getByRole('button', { name: /^2026-12-10:/ });
+  await day.click();
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('لا تتوفر بيانات كافية للمقارنة')).toBeVisible();
+});
