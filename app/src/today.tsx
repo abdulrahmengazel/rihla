@@ -7,6 +7,7 @@ import {readPrayerLocation} from './prayer-storage';
 import {cachedLocationTimes} from './prayer-times';
 import {nextPrayer} from './prayer-clock';
 import {useRemote} from './use-remote';
+import './today.css';
 function NextPrayer({date,onOpen}:{date:string;onOpen:()=>void}){
  const [location]=useState(()=>readPrayerLocation(localStorage));
  const [now,setNow]=useState(()=>new Date());
@@ -26,12 +27,12 @@ export function TodayPage({state,date,day,renderHabit,onNavigate}:{state:State;d
  const ist=state.habits.find(h=>h.id==='ist');
  const active=state.programs.filter(p=>p.start<=date&&(p.duration===0||date<shift(p.start,p.duration)));
  const openPrayer=()=>onNavigate('worship','prayer'),openDhikr=()=>onNavigate('worship','adhkar');
- return <Stack><NextPrayer key={date} date={date} onOpen={openPrayer}/><div className="v4-compact-hero"><Card variant="hero"><Stack><Typography variant="label">رحلة</Typography><Typography variant="headline">خطوة كل يوم</Typography><ProgressRing label="إنجاز العادات المسجلة" value={state.days[date]?completion(state,date)*100:null}/></Stack></Card></div>
+ return <Stack><div className="rihla-today-overview"><NextPrayer key={date} date={date} onOpen={openPrayer}/><div className="v4-compact-hero"><Card variant="hero"><Stack><Typography variant="label">رحلة</Typography><Typography variant="headline">خطوة كل يوم</Typography><ProgressRing label="إنجاز العادات المسجلة" value={state.days[date]?completion(state,date)*100:null}/></Stack></Card></div></div>
  <div className="today-summary"><ResponsiveGrid density="compact"><Card><Stack><Icon name="prayer" size={32}/><Typography variant="title">صلوات اليوم</Typography><Typography>{done} / {prayers.length}</Typography><Progress label="الصلوات المسجلة" value={done} max={Math.max(1,prayers.length)}/><Button variant="tonal" onClick={openPrayer}>مواقيت الصلاة والأذكار</Button></Stack></Card>
  <Card><Stack><Icon name="quran" size={32}/><Typography variant="title">ورد القرآن</Typography>{plan>=0?<><Typography>{tasks[plan]}</Typography><Typography>{day.read} / {targets[plan]} {plan<3?'%':'جزء'}</Typography><Progress label="تقدم ورد اليوم" value={day.read} max={targets[plan]}/></>:<Typography>لا يوجد ورد مقرر لهذا التاريخ</Typography>}<Button onClick={()=>onNavigate('quran')}>فتح المصحف</Button><Button variant="tonal" onClick={()=>onNavigate('journey','plan')}>متابعة الختمة</Button></Stack></Card>
  <DhikrCategory title="أذكار اليوم" completed={dhikr.completed} total={dhikr.total} onOpen={openDhikr}/>
  {ist&&<Card><Stack><Typography variant="title">الاستغفار</Typography><Typography>{day.values.ist??dhikr.istighfar} / {ist.target}</Typography><Progress label="تقدم الاستغفار" value={day.values.ist??dhikr.istighfar} max={ist.target}/><Button variant="tonal" onClick={openDhikr}>متابعة الاستغفار</Button></Stack></Card>}</ResponsiveGrid></div>
  <TemplateSection title="برامجي النشطة">{active.length?<ResponsiveGrid>{active.map(p=>{const habits=state.habits.filter(h=>p.ids.includes(h.id));const count=habits.filter(h=>(day.values[h.id]??0)>=h.target).length;return <Card key={p.id}><Stack><Typography variant="title">{p.name}</Typography><Typography>مهام اليوم: {count} / {habits.length}</Typography><Progress label={'تقدم اليوم في '+p.name} value={count} max={Math.max(1,habits.length)}/></Stack></Card>})}</ResponsiveGrid>:<Typography>لا توجد برامج نشطة لهذا التاريخ</Typography>}<Button variant="tonal" onClick={()=>onNavigate('journey','programs')}>برامجي</Button></TemplateSection>
- <TemplateSection title="ورد اليوم"><ResponsiveGrid>{others.map(renderHabit)}</ResponsiveGrid></TemplateSection>
+ <TemplateSection title="ورد اليوم">{others.length?<ResponsiveGrid>{others.map(renderHabit)}</ResponsiveGrid>:<Typography>لا توجد عادات مقررة في ورد اليوم</Typography>}</TemplateSection>
  <TemplateSection title="رحلتي"><div className="rds-row"><Button variant="tonal" onClick={()=>onNavigate('journey','journal')}>تدوين اليوم</Button><Button variant="tonal" onClick={()=>onNavigate('journey','stats')}>عرض التقدم</Button></div></TemplateSection></Stack>
 }
