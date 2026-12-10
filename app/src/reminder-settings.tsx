@@ -15,9 +15,9 @@ export function ReminderSettings({onChange}:{onChange:()=>void}){
  return <Card><Stack>
   <Typography as="h2" variant="title">الإشعارات والتذكيرات</Typography>
   <Typography>اختيارية، وتعمل محلياً أثناء فتح التطبيق حالياً. يتطلب الإرسال عند إغلاق التطبيق اشتراكاً خلفياً منفصلاً.</Typography>
-  <label><input type="checkbox" checked={prefs.prayer} onChange={e=>save({...prefs,prayer:e.target.checked})}/> إشعارات مواقيت الصلاة</label>
-  <label><input type="checkbox" checked={prefs.dhikr} onChange={e=>save({...prefs,dhikr:e.target.checked})}/> إشعارات الأذكار</label>
-  <label>التذكير بالأذكار بعد الأذان <select disabled={!prefs.dhikr} value={prefs.delayMinutes} onChange={e=>save({...prefs,delayMinutes:Number(e.target.value)})}>{reminderDelays.map(n=><option key={n} value={n}>{n} دقيقة</option>)}</select></label>
+  <label className="rihla-reminder-toggle"><input type="checkbox" checked={prefs.prayer} onChange={e=>save({...prefs,prayer:e.target.checked})}/> إشعارات مواقيت الصلاة</label>
+  <label className="rihla-reminder-toggle"><input type="checkbox" checked={prefs.dhikr} onChange={e=>save({...prefs,dhikr:e.target.checked})}/> إشعارات الأذكار</label>
+  <label className="rihla-reminder-delay">التذكير بالأذكار بعد الأذان <select disabled={!prefs.dhikr} value={prefs.delayMinutes} onChange={e=>save({...prefs,delayMinutes:Number(e.target.value)})}>{reminderDelays.map(n=><option key={n} value={n}>{n} دقيقة</option>)}</select></label>
   <Typography variant="label">{permission==='granted'?'إذن المتصفح ممنوح':permission==='denied'?'الإشعارات محظورة في إعدادات المتصفح':permission==='unsupported'?'الإشعارات غير مدعومة على هذا الجهاز':'إذن الإشعارات غير ممنوح'}</Typography>
   {permission==='default'&&(prefs.prayer||prefs.dhikr)&&<Button disabled={busy} onClick={()=>void request()}>السماح بالإشعارات</Button>}
   {!readPrayerLocation(localStorage)&&<Typography variant="label">حدد موقع الصلاة في قسم العبادات لتحديد مواعيد التذكيرات.</Typography>}
