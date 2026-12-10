@@ -1,5 +1,5 @@
 import {useEffect,useState,type ReactNode} from 'react';
-import {Card,Stack,Button,Typography,ResponsiveGrid,TemplateSection,Icon,Progress} from './design/index';
+import {Card,Stack,Button,Typography,ResponsiveGrid,TemplateSection,Progress} from './design/index';
 import {shift,prayers as prayerNames,type State,type Day,type Habit} from './core/model';
 import {categories,completedCount,readDhikrCounts} from './adhkar-progress';
 import {readPrayerLocation} from './prayer-storage';
@@ -34,7 +34,7 @@ export function TodayPage({state,date,day,renderHabit,onNavigate,onOpenDhikr}:{s
   <Card variant="hero"><Stack>
    <div className="rihla-next-prayer"><div><Typography variant="label">الصلاة القادمة</Typography><Typography variant="headline" as="h2">{next?prayerNames[next.index]:'مواقيت الصلاة'}</Typography>{next&&<Typography>الموعد: <bdi>{next.time}</bdi></Typography>}</div>{next&&<div><bdi className="rihla-prayer-countdown">{next.countdown}</bdi><Typography variant="label">متبقي للأذان</Typography></div>}</div>
    {!next&&<Typography>{!location?'حدد موقعك لعرض المواقيت':remote.status==='loading'?'جارٍ تحميل المواقيت…':'المواقيت غير متاحة حالياً'}</Typography>}
-   <div className="rihla-prayer-strip" role="list" aria-label="مواقيت الصلوات الخمس">{prayerKeys.map((key,i)=><div role="listitem" key={key} data-next={next?.index===i&&next.at<new Date(date+'T23:59:59').getTime()}><span>{prayerNames[i]}</span><bdi>{today?.timings?.[key]?.slice(0,5)??'—'}</bdi></div>)}</div>
+   <div className="rihla-prayer-strip" role="list" aria-label="مواقيت الصلوات الخمس">{prayerKeys.map((key,i)=><div role="listitem" key={key} data-next={next?.index===i&&prayerDate(new Date(next.at),today.meta.timezone)===date}><span>{prayerNames[i]}</span><bdi>{today?.timings?.[key]?.slice(0,5)??'—'}</bdi></div>)}</div>
    <Typography variant="label">الصلوات المسجلة: {done} / {prayers.length}</Typography><Progress label="الصلوات المسجلة" value={done} max={Math.max(1,prayers.length)}/>
    <Button variant="tonal" onClick={openPrayer}>مواقيت الصلاة والأذكار</Button>
   </Stack></Card>
