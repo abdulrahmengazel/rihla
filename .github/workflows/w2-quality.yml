@@ -162,8 +162,9 @@ jobs:
         run: |
           docker build -f ../Dockerfile.heroku -t rihla-reminders-ci ..
           docker run -d --name rihla-reminders-ci -e PORT=8787 -p 127.0.0.1:18787:8787 rihla-reminders-ci
-          trap 'docker rm -f rihla-reminders-ci >/dev/null 2>&1 || true' EXIT
-          curl --fail --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:18787/healthz | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);if(j.status!=='running'||j.reminders!==false||j.cron!==false)process.exit(1)})"
+          trap 'docker logs rihla-reminders-ci 2>&1 || true; docker rm -f rihla-reminders-ci >/dev/null 2>&1 || true' EXIT
+          curl --silent --show-error --fail --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18787/healthz -o /tmp/rihla-health.json
+          cat /tmp/rihla-health.json | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);if(j.status!=='running'||j.reminders!==false||j.cron!==false)process.exit(1)})"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18787/v1/reminders/config)" = 503
       - uses: actions/upload-artifact@v4
         with:
