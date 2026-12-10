@@ -2,8 +2,8 @@ import {useState} from 'react';
 import {AdhkarLibraryTemplate,DhikrCard,Stack,Typography,Card,Progress,Button,Icon} from './design/index';
 import {adhkar} from './adhkar';
 import {categories,countKey,completedCount,habitProgress,readDhikrCounts,saveDhikrCounts} from './adhkar-progress';
-export function AdhkarPage({date,onProgress}:{date:string;onProgress?:(values:Record<string,number>)=>void}){
-const [selected,S]=useState<string|null>(null),[error,E]=useState(''),[step,T]=useState(0);
+export function AdhkarPage({date,onProgress,initialCategory}:{date:string;initialCategory?:string;onProgress?:(values:Record<string,number>)=>void}){
+const [selected,S]=useState<string|null>(()=>categories.some(c=>c.id===initialCategory)?initialCategory!:null),[error,E]=useState(''),[step,T]=useState(0);
 const [counts,C]=useState<Record<string,number>>(()=>readDhikrCounts(localStorage,date));
 const category=categories.find(c=>c.id===selected);const index=category?.indices[Math.min(step,category.indices.length-1)];
 const complete=(c:typeof categories[number])=>completedCount(c,counts);const total=categories.reduce((n,c)=>n+c.indices.length,0),done=categories.reduce((n,c)=>n+complete(c),0);
