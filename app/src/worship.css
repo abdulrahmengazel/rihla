@@ -33,3 +33,8 @@
   }
 }
 .rihla-dua-results { max-width: 760px; width: 100%; margin-inline: auto; }
+
+.rihla-dhikr-library,.rihla-dhikr-detail{width:100%;max-width:760px;margin-inline:auto}
+.rihla-dhikr-filter>button{flex:1;min-height:48px}
+.rihla-dhikr-detail h2[tabindex="-1"]{margin:0;scroll-margin-top:16px;outline-offset:4px}
+.rihla-dhikr-detail .rds-counter-main{min-width:88px;min-height:88px;touch-action:manipulation;font-variant-numeric:tabular-nums}
