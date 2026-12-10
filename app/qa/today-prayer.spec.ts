@@ -1,0 +1,30 @@
+import {test,expect} from '@playwright/test';
+
+for(const width of [320,390,1280])test('today prayer recording at '+width,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ await page.clock.setFixedTime(new Date('2026-12-09T10:00:00Z'));
+ await page.goto('/');
+ const navigation=page.getByRole('navigation',{name:'التنقل الرئيسي'});
+ const prayer=page.getByRole('checkbox',{name:'تسجيل صلاة الفجر',exact:true});
+ const checklist=page.locator('.rds-prayer-compact');
+ await expect(checklist.getByRole('checkbox')).toHaveCount(5);
+ await expect(prayer).not.toBeChecked();
+ await expect(page.getByText('حدد موقعك لعرض المواقيت',{exact:true})).toBeVisible();
+ const target=checklist.locator('label').first();
+ expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+ await target.click();
+ await expect(prayer).toBeChecked();
+ await expect(page.getByRole('progressbar',{name:'الصلوات المسجلة'})).toHaveAttribute('value','1');
+ await navigation.getByRole('button',{name:'العبادات',exact:true}).click();
+ await expect(prayer).toBeChecked();
+ await prayer.uncheck();
+ await navigation.getByRole('button',{name:'اليوم',exact:true}).click();
+ await expect(prayer).not.toBeChecked();
+ await prayer.check();
+ await page.reload();
+ await expect(prayer).toBeChecked();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rihla-v4-preview')??'{}').days?.['2026-12-09']?.values?.w0)).toBe(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.evaluate(()=>window.scrollTo(0,0));
+ await page.screenshot({path:test.info().outputPath('dashboard-quick-prayer-'+width+'.png'),fullPage:true});
+});
