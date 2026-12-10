@@ -10,7 +10,7 @@ export function ReminderSettings({onChange}:{onChange:()=>void}){
  const [busy,B]=useState(false);
  useEffect(()=>{const sync=()=>S(notificationPermission());window.addEventListener('focus',sync);return()=>window.removeEventListener('focus',sync)},[]);
  function save(next:ReminderPreferences){try{saveReminderPreferences(localStorage,next);P(next);M('');onChange()}catch{M('تعذر حفظ إعدادات الإشعارات')}}
- async function request(){if(busy||permission!=='default')return;B(true);try{const result=await Notification.requestPermission();S(result);if(result!=='granted')M('لم يتم منح إذن الإشعارات. يمكنك تغييره من إعدادات المتصفح.')}catch{M('تعذر طلب إذن الإشعارات')}finally{B(false)}}
+ async function request(){if(busy||permission!=='default')return;B(true);try{const result=await Notification.requestPermission();S(result);if(result==='granted')onChange();if(result!=='granted')M('لم يتم منح إذن الإشعارات. يمكنك تغييره من إعدادات المتصفح.')}catch{M('تعذر طلب إذن الإشعارات')}finally{B(false)}}
  return <Card><Stack>
   <Typography as="h2" variant="title">الإشعارات والتذكيرات</Typography>
   <Typography>اختيارية، وتعمل محلياً أثناء فتح التطبيق حالياً. إرسال الإشعارات عند إغلاقه غير متاح بعد.</Typography>
