@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {categories,countKey} from '../src/adhkar-progress';
 import {adhkar} from '../src/adhkar';
+import {fresh} from '../src/core/model';
 
 const date='2026-12-10';
 const morning=categories.find(c=>c.id==='morning')!;
@@ -75,11 +76,8 @@ test('keyboard counter retains focus on next entry and returns after final entry
 for(const width of [320,390,1280])for(const theme of ['light','dark'])test('compact dhikr interface '+width+' '+theme,async({page})=>{
  await page.setViewportSize({width,height:844});
  await page.clock.setFixedTime(new Date(date+'T10:00:00+03:00'));
+ await page.addInitScript(state=>localStorage.setItem('rihla-v4-preview',JSON.stringify(state)),{...fresh(),theme,start:date});
  await page.goto('/');
- if(theme==='dark'){
-  await page.evaluate(()=>{const key='rihla-v4-preview',state=JSON.parse(localStorage.getItem(key)??'null');if(state)localStorage.setItem(key,JSON.stringify({...state,theme:'dark'}))});
-  await page.reload();
- }
  await expect(page.locator('.rds')).toHaveAttribute('data-theme',theme);
  await page.getByRole('navigation').getByRole('button',{name:'العبادات',exact:true}).click();
  await page.getByRole('button',{name:'الأذكار',exact:true}).click();
