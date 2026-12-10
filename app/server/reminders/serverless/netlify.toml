@@ -1,0 +1,11 @@
+# Candidate configuration for a separate reminder-only site, not the Quran site.
+[build]
+  publish = "public"
+  command = "npm ci --ignore-scripts"
+
+[functions]
+  directory = "functions"
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
