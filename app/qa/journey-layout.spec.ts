@@ -37,7 +37,8 @@ for(const width of [320,390,1280])test('journey layout and persistence at '+widt
  await expect(page.getByText('سجل اختبار',{exact:true})).toBeVisible();
  await capture('charity');
  await open('الختمة');
- await expect(page.getByRole('progressbar',{name:'تقدم الخطة',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'تفعيل الورد',exact:true})).toBeVisible();
+ await expect(page.getByRole('progressbar',{name:'تقدم الورد',exact:true})).toHaveCount(0);
  await capture('plan');
  await open('اليوميات');
  await page.getByRole('textbox',{name:'ماذا تعلمت؟',exact:true}).fill('ملاحظة اختبار');
