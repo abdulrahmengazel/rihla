@@ -11,7 +11,8 @@ for(const width of [320,390,1280])test('settings layout and safety at '+width,as
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const panels=page.locator('.rihla-settings-panels > .rds-card');
-  await expect(panels).toHaveCount(2);
+  await expect(panels).toHaveCount(3);
+  await expect(panels.nth(0).getByRole('heading',{name:'الإشعارات والتذكيرات'})).toBeVisible();
   const a=await panels.nth(0).boundingBox(),b=await panels.nth(1).boundingBox();
   expect(a).not.toBeNull();expect(b).not.toBeNull();
   if(width>=1024)expect(Math.abs(a!.y-b!.y)).toBeLessThan(2);
@@ -45,5 +46,5 @@ for(const width of [320,390,1280])test('settings layout and safety at '+width,as
  }))).toEqual(before);
  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'تصدير البيانات',exact:true}).click()]);
  expect(download.suggestedFilename()).toBe('rihla-v4-backup.json');
- await expect(page.getByRole('status')).toHaveText('تم إعداد النسخة الاحتياطية');
+ await expect(page.getByRole('status').filter({hasText:'تم إعداد النسخة الاحتياطية'})).toBeVisible();
 });
