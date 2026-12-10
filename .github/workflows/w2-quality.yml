@@ -53,6 +53,7 @@ jobs:
             app/test-results/**/daily-overview-*.png
             app/test-results/**/worship-*.png
             app/test-results/**/journey-*.png
+            app/test-results/**/settings-*.png
             app/playwright-report/
           if-no-files-found: warn
           retention-days: 14
