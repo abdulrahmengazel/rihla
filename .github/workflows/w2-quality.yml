@@ -79,3 +79,28 @@ jobs:
         env:
           RIHLA_P0_METADATA_ONLY: '1'
         run: npx playwright test --config=playwright.p0.config.ts --reporter=line
+
+  w3-experience:
+    if: github.ref == 'refs/heads/engineering/w3-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --config=playwright.w3.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w3-cross-browser-experience
+          path: |
+            app/test-results-w3/
+            app/playwright-report-w3/
+          retention-days: 14
