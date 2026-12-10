@@ -18,5 +18,5 @@ export function readPrayerLocation(storage:Storage):PrayerLocation|null{
  const candidate={city:readPrayerField(storage,'city'),country:readPrayerField(storage,'country'),method:readPrayerField(storage,'method')};
  return validPrayerLocation(candidate)?candidate:null;
 }
-export function savePrayerLocation(storage:Storage,value:PrayerLocation){writeStored(storage,storageKeys.prayerLocation,value,validPrayerLocation,JSON.stringify)}
+export function savePrayerLocation(storage:Storage,value:PrayerLocation){writeStored(storage,storageKeys.prayerLocation,value,validPrayerLocation,JSON.stringify);if(typeof window!=='undefined'&&storage===window.localStorage)window.dispatchEvent(new Event('rihla-reminder-input-change'))}
 export function savePrayerField(storage:Storage,field:'city'|'country'|'method',value:string){writeStored(storage,storageKeys[field],value,field==='method'?validMethod:validPlace,String)}
