@@ -26,7 +26,7 @@ export function createDeviceApi({registry,appOrigin,publicKey}){
    if(path==='/v1/reminders/devices'&&request.method==='POST'){
     const body=await readBody(request);
     if(!body||typeof body!=='object')return respond(400,{error:'Invalid enrollment'});
-    return respond(201,registry.enroll(body.enrollmentToken,body.subscription,body.consent));
+    return respond(201,await registry.enroll(body.enrollmentToken,body.subscription,body.consent));
    }
    const device=path.match(/^\/v1\/reminders\/devices\/([A-Za-z0-9_-]{32})$/)?.[1];
    if(!device)return respond(404,{error:'Not found'});
@@ -34,9 +34,9 @@ export function createDeviceApi({registry,appOrigin,publicKey}){
    if(!token)return respond(401,{error:'Unauthorized device'});
    if(request.method==='PUT'){
     const body=await readBody(request);
-    return respond(200,registry.replace(device,token,body?.events));
+    return respond(200,await registry.replace(device,token,body?.events));
    }
-   if(request.method==='DELETE'){registry.revoke(device,token);return new Response(null,{status:204,headers:cors})}
+   if(request.method==='DELETE'){await registry.revoke(device,token);return new Response(null,{status:204,headers:cors})}
    return respond(405,{error:'Method not allowed'});
   }catch(error){
    const status=[400,401,409,413,415].includes(error?.status)?error.status:500;
