@@ -54,3 +54,18 @@ test('opens the prior evening record before fajr and restores the current day on
  await page.getByRole('button',{name:'مواقيت الصلاة والأذكار',exact:true}).click();
  await expect(page.locator('input[type=date]')).toHaveValue(date);
 });
+
+for(const width of [320,390,1280])for(const theme of ['light','dark'])test('populated evening dashboard '+width+' '+theme,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ await page.clock.setFixedTime(new Date(date+'T18:00:00+03:00'));
+ await page.addInitScript(theme=>{localStorage.setItem('rihla-v4-preview',JSON.stringify({version:2,theme,start:'2026-12-09',habits:[{id:'w0',name:'الفجر',type:'check',group:'prayer',target:1}],programs:[],days:{}}))},theme);
+ await page.goto('/');
+ await expect(page.locator('.rds')).toHaveAttribute('data-theme',theme);
+ await expect(page.getByRole('heading',{name:'العشاء',exact:true})).toBeVisible();
+ await expect(page.getByRole('list',{name:'مواقيت الصلوات الخمس'}).getByRole('listitem')).toHaveCount(5);
+ await expect(page.getByRole('button',{name:'أذكار صلاة المغرب',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'أذكار المساء',exact:true})).toBeVisible();
+ await page.evaluate(()=>document.fonts.ready);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:test.info().outputPath('dashboard-evening-'+width+'-'+theme+'.png'),fullPage:true});
+});
