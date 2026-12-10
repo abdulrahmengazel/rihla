@@ -1,0 +1,23 @@
+.rihla-settings { display: grid; gap: var(--space); min-width: 0; }
+.rihla-settings .rds-template-focused { max-width: none; }
+.rihla-settings .rds-template-setting input[type=checkbox] {
+  width: 24px; height: 24px; margin: 12px; accent-color: var(--primary); flex-shrink: 0;
+}
+.rihla-settings-panels { display: grid; gap: var(--space); grid-template-columns: minmax(0, 1fr); align-items: start; }
+.rihla-settings-panels > * { min-width: 0; }
+.rihla-backup-import { display: grid; gap: 8px; min-width: 0; }
+.rihla-backup-import input[type=file] {
+  width: 100%; max-width: 100%; min-width: 0; font: inherit; color: var(--ink);
+  padding: 8px; border: 1px solid var(--outline); border-radius: 12px;
+  background: var(--surface); min-height: 48px;
+}
+.rihla-backup-import input::file-selector-button {
+  font: inherit; color: var(--on-secondary); background: var(--secondary);
+  border: 0; border-radius: 8px; padding: 8px; margin-inline-end: 8px;
+}
+.rihla-settings-privacy-actions { display: grid; gap: 8px; }
+.rihla-settings-privacy-actions > button { width: 100%; }
+.rihla-settings a { color: var(--primary); overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .rihla-settings-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
