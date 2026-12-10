@@ -35,9 +35,9 @@ export function TodayPage({state,date,day,renderHabit,onNavigate,onOpenDhikr}:{s
  const openPrayer=()=>onNavigate('worship','prayer');
  return <div className="rihla-focused-today"><Stack>
   <Card variant="hero"><Stack>
-   <div className="rihla-next-prayer"><div><Typography variant="label">الصلاة القادمة</Typography><Typography variant="headline" as="h2">{next?prayerNames[next.index]:'مواقيت الصلاة'}</Typography>{next&&<Typography>الموعد: <bdi>{next.time}</bdi></Typography>}</div>{next&&<div><bdi className="rihla-prayer-countdown">{next.countdown}</bdi><Typography variant="label">متبقي للأذان</Typography></div>}</div>
+   <div className="rihla-next-prayer"><div>{next&&<Typography variant="label">الصلاة القادمة</Typography>}<Typography variant="headline" as="h2">{next?prayerNames[next.index]:'مواقيت الصلاة'}</Typography>{next&&<Typography>الموعد: <bdi>{next.time}</bdi></Typography>}</div>{next&&<div><bdi className="rihla-prayer-countdown">{next.countdown}</bdi><Typography variant="label">متبقي للأذان</Typography></div>}</div>
    {!next&&<Typography>{!location?'حدد موقعك لعرض المواقيت':remote.status==='loading'?'جارٍ تحميل المواقيت…':'المواقيت غير متاحة حالياً'}</Typography>}
-   <div className="rihla-prayer-strip" role="list" aria-label="مواقيت الصلوات الخمس">{prayerKeys.map((key,i)=><div role="listitem" key={key} data-next={next?.index===i&&prayerDate(new Date(next.at),today.meta.timezone)===date}><span>{prayerNames[i]}</span><bdi>{today?.timings?.[key]?.slice(0,5)??'—'}</bdi></div>)}</div>
+   {today&&<div className="rihla-prayer-strip" role="list" aria-label="مواقيت الصلوات الخمس">{prayerKeys.map((key,i)=><div role="listitem" key={key} data-next={next?.index===i&&prayerDate(new Date(next.at),today.meta.timezone)===date}><span>{prayerNames[i]}</span><bdi>{today?.timings?.[key]?.slice(0,5)??'—'}</bdi></div>)}</div>}
    <Typography variant="label">الصلوات المسجلة: {done} / {prayers.length}</Typography><Progress label="الصلوات المسجلة" value={done} max={Math.max(1,prayers.length)}/>
    <Button variant="tonal" onClick={openPrayer}>مواقيت الصلاة والأذكار</Button>
   </Stack></Card>
