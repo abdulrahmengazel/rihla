@@ -38,8 +38,12 @@ describe('prayer-based reminders', () => {
   });
 
   it('rejects missing or unordered prayer timings', () => {
-    expect(dhikrWindows(date, zone, { ...timings, Sunrise: '' }, tomorrow)).toEqual([]);
-    expect(dhikrWindows(date, zone, { ...timings, Asr: '12:00' }, tomorrow)).toEqual([]);
+    expect(
+      dhikrWindows(date, zone, { ...timings, Sunrise: '' }, tomorrow),
+    ).toEqual([]);
+    expect(
+      dhikrWindows(date, zone, { ...timings, Asr: '12:00' }, tomorrow),
+    ).toEqual([]);
   });
 
   it('schedules five prayers and six grouped dhikr reminders', () => {
@@ -60,7 +64,12 @@ describe('prayer-based reminders', () => {
   });
 
   it('honors opt-outs and omits reminders at or after their expiry', () => {
-    const windows = dhikrWindows(date, zone, { ...timings, Sunrise: '06:20' }, tomorrow);
+    const windows = dhikrWindows(
+      date,
+      zone,
+      { ...timings, Sunrise: '06:20' },
+      tomorrow,
+    );
     expect(
       reminderSchedule(windows, { prayer: false, dhikr: false, delayMinutes: 15 }),
     ).toEqual([]);
