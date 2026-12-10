@@ -8,7 +8,8 @@ for(const width of [320,360,390,412,1280])test('focused dashboard at '+width,asy
  await expect(page.locator('input[type=date]')).toHaveCount(0);
  await expect(page.getByRole('checkbox',{name:'تسجيل صلاة الفجر',exact:true})).toHaveCount(0);
  const strip=page.getByRole('list',{name:'مواقيت الصلوات الخمس'});
- await expect(strip.getByRole('listitem')).toHaveCount(5);
+ await expect(strip).toHaveCount(0);
+ await expect(page.getByText('حدد موقعك لعرض المواقيت',{exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'فتح المصحف',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'متابعة الختمة',exact:true})).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
