@@ -44,6 +44,9 @@ test('PostgreSQL storage and API enforce concurrent claims and consent',async()=
   const subscription={endpoint:provider+'/test-device',keys:{p256dh:ec.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
   const enrollmentToken=await store.provision();
   const body={enrollmentToken,subscription,consent:true};
+  assert.equal((await handler(new Request(origin+'/v1/reminders/config',{headers:{'sec-fetch-site':'same-origin'}}))).status,200);
+  assert.equal((await handler(new Request(origin+'/v1/reminders/config',{headers:{'sec-fetch-site':'cross-site'}}))).status,403);
+  assert.equal((await handler(new Request(origin+'/v1/reminders/devices',{method:'POST',headers:{'sec-fetch-site':'same-origin','content-type':'application/json'},body:JSON.stringify(body)}))).status,403);
   assert.equal((await req('/v1/reminders/devices','POST',{...body,consent:false})).status,400);
   const responses=await Promise.all([req('/v1/reminders/devices','POST',body),req('/v1/reminders/devices','POST',body)]);
   assert.deepEqual(responses.map(r=>r.status).sort(),[201,401]);
