@@ -13,7 +13,7 @@ type Device={origin:string;id:string;token:string;expires:number;revoking?:boole
 export function approvedPushOrigin(value:string){
  try{const u=new URL(value);return u.protocol==='https:'&&u.origin===value&&!u.username&&!u.password?u.origin:''}catch{return ''}
 }
-export const pushOrigin=approvedPushOrigin(String(import.meta.env.VITE_RIHLA_PUSH_ORIGIN??'').trim());
+export const pushOrigin=approvedPushOrigin(String(import.meta.env?.VITE_RIHLA_PUSH_ORIGIN??'').trim());
 const path='/v1/reminders/devices';
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 function validDevice(v:any):v is Device{return !!v&&typeof v.origin==='string'&&!!v.origin&&approvedPushOrigin(v.origin)===v.origin&&typeof v.id==='string'&&/^[A-Za-z0-9_-]{32}$/.test(v.id)&&typeof v.token==='string'&&tokenPattern.test(v.token)&&Number.isFinite(v.expires)}
@@ -129,7 +129,7 @@ async function revokeDevice(d:Device){
  const sub=await r?.pushManager.getSubscription();
  if(sub&&!await sub.unsubscribe())throw Error('Browser unsubscribe failed');
  try{await api(d.origin,path+'/'+d.id,'DELETE',undefined,d.token)}
- catch(error){if((error as {status?:number}).status!==401&&d.expires>Date.now())throw error}
+ catch(error){if(d.expires>Date.now())throw error}
  localStorage.removeItem(deviceKey);
 }
 export async function disableBackgroundPush(){
