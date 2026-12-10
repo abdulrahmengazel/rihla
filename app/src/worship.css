@@ -38,3 +38,14 @@
 .rihla-dhikr-filter>button{flex:1;min-height:48px}
 .rihla-dhikr-detail h2[tabindex="-1"]{margin:0;scroll-margin-top:16px;outline-offset:4px}
 .rihla-dhikr-detail .rds-counter-main{min-width:88px;min-height:88px;touch-action:manipulation;font-variant-numeric:tabular-nums}
+
+/* Keep the back action on the same visual row as the category heading. */
+.rihla-worship .rds-template-focused:has(>.rihla-dhikr-detail){position:relative}
+.rihla-worship .rds-template-focused:has(>.rihla-dhikr-detail)>.rds-icon-button{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:1}
+.rihla-dhikr-detail h2[tabindex="-1"]{min-height:48px;padding-inline-end:56px;display:flex;align-items:center}
+.rihla-dhikr-detail>.rds-stack{gap:10px}
+.rihla-dhikr-detail .rds-counter{gap:12px}
+.rihla-dhikr-detail .rds-counter h2{margin:0;line-height:1.65;font-size:clamp(20px,4.5vw,26px)}
+.rihla-dhikr-detail .rds-counter-main{width:clamp(136px,42vw,180px)}
+.rihla-worship .rds-card:has(>.rds-dhikr-category-compact){padding:12px 16px}
+.rihla-worship .rds-grid:has(.rds-dhikr-category-compact){gap:8px}
