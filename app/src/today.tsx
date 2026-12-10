@@ -29,6 +29,7 @@ export function TodayPage({state,date,day,renderHabit,onNavigate,onOpenDhikr}:{s
  const prayers=state.habits.filter(h=>h.group==='prayer');
  const done=prayers.filter(h=>(day.values[h.id]??0)>=h.target).length;
  const others=state.habits.filter(h=>h.group!=='prayer'&&h.group!=='dhikr'&&!['w5','w6','w7','w8'].includes(h.id));
+ const activePrograms=state.programs.filter(p=>p.start<=date&&(p.duration===0||date<shift(p.start,p.duration)));
  const openPrayer=()=>onNavigate('worship','prayer');
  return <div className="rihla-focused-today"><Stack>
   <Card variant="hero"><Stack>
@@ -41,6 +42,7 @@ export function TodayPage({state,date,day,renderHabit,onNavigate,onOpenDhikr}:{s
   {suggestions.length>0&&<Card><Stack><Typography variant="title" as="h2">مقترح لك الآن</Typography>{suggestions.map(s=><Button key={s.id} variant="tonal" onClick={()=>onOpenDhikr(s.id,window!.date)}>{s.title}</Button>)}</Stack></Card>}
   {!window&&<Button variant="tonal" onClick={()=>onNavigate('worship','adhkar')}>فتح الأذكار</Button>}
   <Button onClick={()=>onNavigate('quran')}>فتح المصحف</Button>
+  {activePrograms.length>0&&<Card><Stack><Typography variant="title" as="h2">برامجي النشطة</Typography>{activePrograms.map(p=>{const habits=state.habits.filter(h=>p.ids.includes(h.id));const done=habits.filter(h=>(day.values[h.id]??0)>=h.target).length;return <div key={p.id}><Typography>{p.name}</Typography><Typography variant="label">{done} / {habits.length} عادات</Typography>{habits.length>0&&<Progress label={p.name} value={done} max={habits.length}/>}</div>})}<Button variant="tonal" onClick={()=>onNavigate('journey','programs')}>عرض البرامج</Button></Stack></Card>}
   <details className="rihla-today-activities"><summary>أنشطتي وسجلاتي</summary><Stack>
    <div className="rds-row"><Button variant="tonal" onClick={()=>onNavigate('journey','plan')}>متابعة الختمة</Button><Button variant="tonal" onClick={()=>onNavigate('journey','programs')}>برامجي</Button><Button variant="tonal" onClick={()=>onNavigate('journey','journal')}>تدوين اليوم</Button><Button variant="tonal" onClick={()=>onNavigate('journey','stats')}>عرض التقدم</Button><Button variant="tonal" onClick={()=>onNavigate('worship','adhkar')}>متابعة الاستغفار</Button></div>
    {others.length>0&&<TemplateSection title="تسجيل العادات"><ResponsiveGrid>{others.map(renderHabit)}</ResponsiveGrid></TemplateSection>}
