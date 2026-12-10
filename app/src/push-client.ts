@@ -1,3 +1,4 @@
+import {categories,completedCount,readDhikrCounts} from './adhkar-progress';
 import {dateKey,shift} from './core/model';
 import {readPrayerLocation} from './prayer-storage';
 import {cachedLocationTimes} from './prayer-times';
@@ -18,7 +19,11 @@ const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
 function validDevice(v:any):v is Device{return !!v&&typeof v.origin==='string'&&!!v.origin&&approvedPushOrigin(v.origin)===v.origin&&typeof v.id==='string'&&/^[A-Za-z0-9_-]{32}$/.test(v.id)&&typeof v.token==='string'&&tokenPattern.test(v.token)&&Number.isFinite(v.expires)}
 export function readPushDevice():Device|null{try{const d=JSON.parse(localStorage.getItem(deviceKey)??'null');return validDevice(d)?d:null}catch{return null}}
 export function hasPushDevice(){return !!readPushDevice()}
-export function pushSyncKey(){return JSON.stringify([fingerprint(),localStorage.getItem(consentKey),notificationPermission(),...Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((k):k is string=>!!k&&k.startsWith('rihla-v4-dhikr-')).sort().map(k=>[k,localStorage.getItem(k)])])}
+export function pushSyncKey(){
+ const date=dateKey();
+ const completion=Array.from({length:8},(_,i)=>{const counts=readDhikrCounts(localStorage,shift(date,i-1));return categories.filter(c=>completedCount(c,counts)===c.indices.length).map(c=>c.id)});
+ return JSON.stringify([fingerprint(),localStorage.getItem(consentKey),notificationPermission(),completion]);
+}
 function consent(){return localStorage.getItem(consentKey)==='accepted'}
 async function api(origin:string,route:string,method:string,body?:unknown,token?:string){
  const response=await fetch(origin+route,{method,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -41,7 +46,8 @@ async function schedule(){
  const place=readPrayerLocation(localStorage);
  if(!place)throw Error('Prayer location required');
  const date=dateKey(),key=pushSyncKey(),prefs=readReminderPreferences(localStorage);
- const days=await Promise.all(Array.from({length:8},(_,i)=>cachedLocationTimes(shift(date,i),place)));
+ const days:Awaited<ReturnType<typeof cachedLocationTimes>>[]=[];
+ for(let i=0;i<8;i++)days.push(await cachedLocationTimes(shift(date,i),place));
  const zone=days[0].meta.timezone;
  if(days.some(d=>d.meta.timezone!==zone))throw Error('Inconsistent timezone');
  const windows=days.slice(0,7).flatMap((d,i)=>dhikrWindows(shift(date,i),zone,d.timings,days[i+1].timings));
@@ -65,7 +71,7 @@ async function syncDevice(d:Device){
  if(!await r.pushManager.getSubscription())throw Error('Missing browser subscription');
  const result=await api(d.origin,path+'/'+d.id,'PUT',{events},d.token);
  if(!Number.isFinite(result?.expires))throw Error('Invalid lease');
- if(key!==fingerprint()||!consent()||notificationPermission()!=='granted')throw Error('Preferences changed');
+ if(key!==pushSyncKey()||!consent()||notificationPermission()!=='granted')throw Error('Preferences changed');
  localStorage.setItem(deviceKey,JSON.stringify({...d,expires:result.expires}));
  await setGate(r,events);
  if(key!==pushSyncKey()){await clearPushGate();throw Error('Preferences changed')}
@@ -127,6 +133,7 @@ async function revokeDevice(d:Device){
  localStorage.removeItem(deviceKey);
 }
 export async function disableBackgroundPush(){
+ await clearPushGate();
  if(!hasPushDevice())return;
  return exclusive(async()=>{const d=readPushDevice();if(d)await revokeDevice(d)});
 }
