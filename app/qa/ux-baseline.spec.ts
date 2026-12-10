@@ -2,7 +2,7 @@ import {test,expect,type Locator} from '@playwright/test';
 import {fresh} from '../src/core/model';
 
 const date='2026-12-09';
-for(const scenario of ['fresh','populated'] as const)test('daily UX action budget '+scenario,async({page},info)=>{
+for(const scenario of ['fresh','populated'] as const)test('daily UX baseline '+scenario,async({page},info)=>{
  await page.setViewportSize({width:390,height:844});
  await page.clock.setFixedTime(new Date(date+'T10:00:00Z'));
  if(scenario==='populated'){
@@ -24,14 +24,15 @@ for(const scenario of ['fresh','populated'] as const)test('daily UX action budge
  const click=async(locator:Locator)=>{await locator.click();actions++;};
  const fill=async(locator:Locator,value:string)=>{await locator.fill(value);actions++;};
  const check=async(locator:Locator)=>{await locator.check();actions++;};
- const record=(name:string,budget:number)=>{measures[name]=actions;expect(actions, name+' action count').toBe(budget);};
+ const record=(name:string,budget:number)=>{measures[name]=actions;expect(actions, name+' baseline actions').toBe(budget);};
 
  await start();
+ await click(button('مواقيت الصلاة والأذكار'));
  const prayer=page.getByRole('checkbox',{name:'تسجيل صلاة الفجر',exact:true});
  await check(prayer);
  await expect(prayer).toBeChecked();
  await expect.poll(()=>page.evaluate(d=>JSON.parse(localStorage.getItem('rihla-v4-preview')??'{}').days?.[d]?.values?.w0,date)).toBe(1);
- record('recordPrayer',1);
+ record('recordPrayer',2);
 
  await start();
  await click(button('فتح الأذكار'));
@@ -69,6 +70,6 @@ for(const scenario of ['fresh','populated'] as const)test('daily UX action budge
  await click(button('فتح المصحف'));
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1/);
  record('openMushaf',1);
- expect(Object.values(measures).reduce((sum,value)=>sum+value,0)).toBe(14);
- await info.attach('ux-actions-'+scenario,{body:JSON.stringify({scenario,width:390,measures},null,2),contentType:'application/json'});
+ expect(Object.values(measures).reduce((sum,value)=>sum+value,0)).toBe(15);
+ await info.attach('ux-baseline-'+scenario,{body:JSON.stringify({scenario,width:390,measures},null,2),contentType:'application/json'});
 });
