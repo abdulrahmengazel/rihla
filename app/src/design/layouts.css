@@ -7,3 +7,9 @@ html:has(.rds-shell) { scroll-padding-block-start: 88px; }
 @media (max-width: 599px) {
   html:has(.rds-shell) { scroll-padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
+
+.rds-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.rds-shell[data-header=hidden]{grid-template-areas:"content" "navigation";grid-template-rows:1fr auto}
+.rds-shell[data-header=hidden] .rds-page{padding-top:12px}
+html:has(.rds-shell[data-header=hidden]){scroll-padding-block-start:12px}
+@media(min-width:600px){.rds-shell[data-header=hidden]{grid-template-areas:"navigation content";grid-template-rows:1fr}.rds-shell[data-header=hidden] .rds-page{padding-top:24px}}
