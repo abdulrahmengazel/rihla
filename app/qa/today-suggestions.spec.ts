@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {categories,countKey} from '../src/adhkar-progress';
 import {adhkar} from '../src/adhkar';
+import {fresh} from '../src/core/model';
 
 test.use({timezoneId:'Europe/Istanbul'});
 const date='2026-12-09';
@@ -58,7 +59,8 @@ test('opens the prior evening record before fajr and restores the current day on
 for(const width of [320,390,1280])for(const theme of ['light','dark'])test('populated evening dashboard '+width+' '+theme,async({page})=>{
  await page.setViewportSize({width,height:844});
  await page.clock.setFixedTime(new Date(date+'T18:00:00+03:00'));
- await page.addInitScript(theme=>{localStorage.setItem('rihla-v4-preview',JSON.stringify({version:2,theme,start:'2026-12-09',habits:[{id:'w0',name:'الفجر',type:'check',group:'prayer',target:1}],programs:[],days:{}}))},theme);
+ const state={...fresh(),theme,start:date};
+ await page.addInitScript(state=>localStorage.setItem('rihla-v4-preview',JSON.stringify(state)),state);
  await page.goto('/');
  await expect(page.locator('.rds')).toHaveAttribute('data-theme',theme);
  await expect(page.getByRole('heading',{name:'العشاء',exact:true})).toBeVisible();
