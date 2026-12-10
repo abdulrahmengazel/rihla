@@ -13,8 +13,9 @@ const timings = {
 };
 const tomorrow = { ...timings, Fajr: '06:11' };
 const instant = (time: string) => new Date(date + 'T' + time + ':00+03:00');
-const current = (time: string) =>
-  currentDhikrWindow(instant(time), date, zone, timings, tomorrow, timings);
+function current(time: string) {
+  return currentDhikrWindow(instant(time), date, zone, timings, tomorrow, timings);
+}
 
 describe('prayer-based reminders', () => {
   it('replaces the previous suggestions at each exact boundary', () => {
@@ -46,9 +47,8 @@ describe('prayer-based reminders', () => {
     });
     expect(events.filter((event) => event.kind === 'prayer')).toHaveLength(5);
     expect(events.filter((event) => event.kind === 'dhikr')).toHaveLength(6);
-    const evening = events.find(
-      (event) => event.kind === 'dhikr' && event.categories.includes('evening'),
-    );
+    const dhikr = events.filter((event) => event.kind === 'dhikr');
+    const evening = dhikr.find((event) => event.categories.includes('evening'));
     expect(evening?.categories).toEqual(['prayer3', 'evening']);
     expect(evening?.at).toBe(instant('17:30').getTime());
     expect(evening?.expires).toBe(instant('18:40').getTime());
@@ -57,9 +57,8 @@ describe('prayer-based reminders', () => {
 
   it('honors opt-outs and omits reminders at or after their expiry', () => {
     const windows = dhikrWindows(date, zone, { ...timings, Sunrise: '06:20' }, tomorrow);
-    expect(
-      reminderSchedule(windows, { prayer: false, dhikr: false, delayMinutes: 15 }),
-    ).toEqual([]);
+    const disabled = reminderSchedule(windows, { prayer: false, dhikr: false, delayMinutes: 15 });
+    expect(disabled).toEqual([]);
     const events = reminderSchedule(windows, {
       prayer: false,
       dhikr: true,
