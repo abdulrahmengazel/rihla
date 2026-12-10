@@ -6,9 +6,10 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "test": "node --test postgres.test.mjs",
+    "test": "node --test postgres.test.mjs heroku.test.mjs",
     "migrate": "node admin.mjs migrate",
-    "provision": "node admin.mjs provision"
+    "provision": "node admin.mjs provision",
+    "start": "node heroku-run.mjs"
   },
   "dependencies": {
     "pg": "8.16.3",
