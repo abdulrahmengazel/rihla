@@ -40,6 +40,12 @@ export function openReminderQueue(filename) {
   transaction(()=>{
    db.prepare('INSERT INTO devices VALUES (?,?) ON CONFLICT(id) DO UPDATE SET valid_until=excluded.valid_until').run(device,now+MAX_HORIZON+86400000);
    db.prepare("DELETE FROM events WHERE device=? AND status='pending'").run(device);
+   // Cancel claimed-but-not-started events when the schedule is withdrawn or changed.
+   const allowed=new Map(events.map(e=>[e.id,e]));
+   for(const row of db.prepare("SELECT id,payload FROM events WHERE device=? AND status='claimed'").all(device)){
+    const next=allowed.get(row.id),old=JSON.parse(row.payload);
+    if(!next||next.at!==old.at||next.expires!==old.expires||next.categories.join(',')!==old.categories.join(','))db.prepare("UPDATE events SET status='failed' WHERE device=? AND id=? AND status='claimed'").run(device,row.id);
+   }
    const put=db.prepare('INSERT OR IGNORE INTO events(device,id,at,expires,payload) VALUES (?,?,?,?,?)');
    for(const e of events)put.run(device,e.id,e.at,e.expires,JSON.stringify({id:e.id,kind:e.kind,at:e.at,expires:e.expires,date:e.date,categories:e.categories}));
   });
