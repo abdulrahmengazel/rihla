@@ -1,22 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
-export const MAX_HORIZON = 7 * 86400000;
-export const MAX_LATENESS = 120000;
-const eventId = /^\d{4}-\d{2}-\d{2}:(prayer[0-4]|morning):(prayer|dhikr)$/;
-const categoryId = /^(prayer[0-4]|morning|evening)$/;
-const validDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v;
-export function validEvent(e, now) {
- return !!e && typeof e.id === 'string' && eventId.test(e.id) && validDate(e.date) &&
-  e.id.startsWith(e.date+':') && e.id.endsWith(':'+e.kind) &&
-  (e.kind==='prayer'||e.kind==='dhikr') &&
-  Number.isSafeInteger(e.at) && Number.isSafeInteger(e.expires) &&
-  e.at>=now && e.at<=now+MAX_HORIZON && e.expires>e.at && e.expires<=now+MAX_HORIZON+86400000 &&
-  Array.isArray(e.categories) && e.categories.length>=1 && e.categories.length<=2 &&
-  e.categories.every(c=>typeof c==='string'&&categoryId.test(c)) &&
-  e.id.split(':')[1]===e.categories[0] &&
-  (e.categories.length===1||e.categories.join(',')==='prayer3,evening') &&
-  (e.kind!=='prayer'||/^prayer[0-4]$/.test(e.categories[0]));
-}
+import {MAX_HORIZON,MAX_LATENESS,validEvent} from './contracts.mjs';
+export {MAX_HORIZON,MAX_LATENESS,validEvent} from './contracts.mjs';
 
 // This queue has no public HTTP endpoint. The caller must authenticate the device,
 // validate its push subscription, and enforce explicit consent before calling it.
