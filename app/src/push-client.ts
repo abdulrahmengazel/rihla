@@ -15,9 +15,10 @@ export function approvedPushOrigin(value:string){
 export const pushOrigin=approvedPushOrigin(String(import.meta.env.VITE_RIHLA_PUSH_ORIGIN??'').trim());
 const path='/v1/reminders/devices';
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
-function validDevice(v:any):v is Device{return !!v&&approvedPushOrigin(v.origin)===v.origin&&typeof v.id==='string'&&/^[A-Za-z0-9_-]{32}$/.test(v.id)&&typeof v.token==='string'&&tokenPattern.test(v.token)&&Number.isFinite(v.expires)}
+function validDevice(v:any):v is Device{return !!v&&typeof v.origin==='string'&&!!v.origin&&approvedPushOrigin(v.origin)===v.origin&&typeof v.id==='string'&&/^[A-Za-z0-9_-]{32}$/.test(v.id)&&typeof v.token==='string'&&tokenPattern.test(v.token)&&Number.isFinite(v.expires)}
 export function readPushDevice():Device|null{try{const d=JSON.parse(localStorage.getItem(deviceKey)??'null');return validDevice(d)?d:null}catch{return null}}
 export function hasPushDevice(){return !!readPushDevice()}
+export function pushSyncKey(){return JSON.stringify([fingerprint(),localStorage.getItem(consentKey),notificationPermission(),...Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((k):k is string=>!!k&&k.startsWith('rihla-v4-dhikr-')).sort().map(k=>[k,localStorage.getItem(k)])])}
 function consent(){return localStorage.getItem(consentKey)==='accepted'}
 async function api(origin:string,route:string,method:string,body?:unknown,token?:string){
  const response=await fetch(origin+route,{method,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
@@ -25,10 +26,11 @@ async function api(origin:string,route:string,method:string,body?:unknown,token?
  return response.status===204?null:response.json();
 }
 async function registration(){const r=await navigator.serviceWorker.getRegistration();if(!r?.active)throw Error('Service worker not ready');return r}
-async function clearGate(){if('caches' in window)await caches.delete(pushCache)}
+export async function clearPushGate(){if('caches' in window)await caches.delete(pushCache)}
 async function setGate(r:ServiceWorkerRegistration,events:ScheduledReminder[]){
  const cache=await caches.open(pushCache);
- await cache.put(new URL('__rihla_push_gate__',r.scope).href,new Response(JSON.stringify({events}),{headers:{'Content-Type':'application/json'}}));
+ const entries=events.flatMap(event=>{const message=reminderMessage(event,localStorage);return message?[{event,message}]:[]});
+ await cache.put(new URL('__rihla_push_gate__',r.scope).href,new Response(JSON.stringify({entries}),{headers:{'Content-Type':'application/json'}}));
 }
 async function exclusive<T>(fn:()=>Promise<T>):Promise<T>{
  if(!navigator.locks)throw Error('Safe device synchronization unavailable');
@@ -38,7 +40,7 @@ function fingerprint(){return JSON.stringify([dateKey(),readPrayerLocation(local
 async function schedule(){
  const place=readPrayerLocation(localStorage);
  if(!place)throw Error('Prayer location required');
- const date=dateKey(),key=fingerprint(),prefs=readReminderPreferences(localStorage);
+ const date=dateKey(),key=pushSyncKey(),prefs=readReminderPreferences(localStorage);
  const days=await Promise.all(Array.from({length:8},(_,i)=>cachedLocationTimes(shift(date,i),place)));
  const zone=days[0].meta.timezone;
  if(days.some(d=>d.meta.timezone!==zone))throw Error('Inconsistent timezone');
@@ -53,11 +55,11 @@ async function schedule(){
   // Partial completion is re-evaluated in the local worker allowlist separately.
   return [e];
  });
- if(key!==fingerprint()||!consent()||notificationPermission()!=='granted')throw Error('Preferences changed');
+ if(key!==pushSyncKey()||!consent()||notificationPermission()!=='granted')throw Error('Preferences changed');
  return {events,key};
 }
 async function syncDevice(d:Device){
- await clearGate();
+ await clearPushGate();
  const {events,key}=await schedule();
  const r=await registration();
  if(!await r.pushManager.getSubscription())throw Error('Missing browser subscription');
@@ -66,14 +68,18 @@ async function syncDevice(d:Device){
  if(key!==fingerprint()||!consent()||notificationPermission()!=='granted')throw Error('Preferences changed');
  localStorage.setItem(deviceKey,JSON.stringify({...d,expires:result.expires}));
  await setGate(r,events);
+ if(key!==pushSyncKey()){await clearPushGate();throw Error('Preferences changed')}
  return result.expires as number;
 }
 export async function syncBackgroundPush(){
- if(!pushOrigin||!hasPushDevice())return;
+ if(!hasPushDevice())return;
  return exclusive(async()=>{
   const d=readPushDevice();
-  if(!d||d.revoking||d.origin!==pushOrigin)return;
-  if(!consent()||notificationPermission()!=='granted'){await revokeDevice(d);return}
+  if(!d)return;
+  if(d.revoking||!consent()||notificationPermission()!=='granted'){await revokeDevice(d);return}
+  if(d.origin!==pushOrigin){await clearPushGate();return}
+  const prefs=readReminderPreferences(localStorage);
+  if(!prefs.prayer&&!prefs.dhikr){await revokeDevice(d);return}
   return syncDevice(d);
  });
 }
@@ -95,7 +101,7 @@ export async function enableBackgroundPush(enrollmentToken:string,accepted:boole
   const sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(config?.publicKey)});
   let device:Device|null=null;
   try{
-   if(!consent())throw Error('Consent withdrawn');
+   if(!consent()||notificationPermission()!=='granted')throw Error('Consent withdrawn');
    const response=await api(pushOrigin,path,'POST',{enrollmentToken,subscription:sub.toJSON(),consent:true});
    const candidate={...response,origin:pushOrigin};
    if(!validDevice(candidate))throw Error('Invalid device credentials');
@@ -112,7 +118,7 @@ export async function enableBackgroundPush(enrollmentToken:string,accepted:boole
 async function revokeDevice(d:Device){
  // Persist the revocation intent before attempting network access.
  localStorage.setItem(deviceKey,JSON.stringify({...d,revoking:true}));
- await clearGate();
+ await clearPushGate();
  const r=await navigator.serviceWorker.getRegistration();
  const sub=await r?.pushManager.getSubscription();
  if(sub&&!await sub.unsubscribe())throw Error('Browser unsubscribe failed');
