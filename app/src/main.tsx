@@ -8,10 +8,11 @@ import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';
 import {publicReaderHref} from './quran/mushaf-public-config';
 const SettingsPage=lazy(()=>import('./settings-page').then(m=>({default:m.SettingsPage})));
 import {TodayPage} from './today';
+import {useBackgroundPush} from './use-background-push';
 import {useReminders} from './use-reminders';
 import {categories} from './adhkar-progress';
 const nav=[{id:'today',label:'اليوم',icon:<Icon name="home"/>},{id:'quran',label:'القرآن',icon:<Icon name="quran"/>},{id:'worship',label:'العبادات',icon:<Icon name="worship"/>},{id:'journey',label:'رحلتي',icon:<Icon name="journey"/>},{id:'more',label:'المزيد',icon:<Icon name="more"/>}];
-function App(){const {state,date,setDate,error,change,day,changeDay}=usePreviewState();const [page,P]=useState('today'),[sub,S]=useState('programs'),[worship,W]=useState<WorshipSection>('prayer'),[initialDhikr,setInitialDhikr]=useState<string>(),[reminderRevision,bumpReminders]=useState(0);useReminders(reminderRevision);useEffect(()=>{if(page!=='today')return;const sync=()=>setDate(dateKey());sync();const timer=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',sync)}},[page,setDate]);useEffect(()=>{
+function App(){const {state,date,setDate,error,change,day,changeDay}=usePreviewState();const [page,P]=useState('today'),[sub,S]=useState('programs'),[worship,W]=useState<WorshipSection>('prayer'),[initialDhikr,setInitialDhikr]=useState<string>(),[reminderRevision,bumpReminders]=useState(0);useReminders(reminderRevision);useBackgroundPush(reminderRevision);useEffect(()=>{if(page!=='today')return;const sync=()=>setDate(dateKey());sync();const timer=setInterval(sync,1000);document.addEventListener('visibilitychange',sync);return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',sync)}},[page,setDate]);useEffect(()=>{
  const params=new URLSearchParams(location.search),section=params.get('section');
  if(section==='quran'){history.replaceState(history.state,'','./');location.assign(publicReaderHref());return}
  if(section!=='prayer'&&section!=='adhkar')return;
