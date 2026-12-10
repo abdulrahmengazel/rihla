@@ -1,7 +1,7 @@
 name: W2 D1 isolated design foundations
 on:
   push:
-    branches: [engineering/w2-foundations, engineering/w3-migration]
+    branches: [engineering/w2-foundations, engineering/w3-migration, engineering/w4-ux]
     paths:
       - 'app/design-preview/**'
       - 'app/src/design/**'
@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   preview:
-    if: github.ref == 'refs/heads/engineering/w2-foundations' || github.ref == 'refs/heads/engineering/w3-migration'
+    if: github.ref == 'refs/heads/engineering/w2-foundations' || github.ref == 'refs/heads/engineering/w3-migration' || github.ref == 'refs/heads/engineering/w4-ux'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
