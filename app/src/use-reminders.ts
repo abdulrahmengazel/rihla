@@ -5,13 +5,14 @@ import {cachedLocationTimes} from './prayer-times';
 import {dhikrWindows,reminderSchedule} from './reminder-schedule';
 import {notificationPermission,readReminderPreferences} from './reminder-preferences';
 import {dueReminders,readSentReminders,reminderMessage,reminderSentKey,type ScheduledReminder} from './reminder-delivery';
+import {hasPushDevice} from './push-client';
 import {hasReligiousConsent} from './privacy-gate';
 
 export function useReminders(revision:number){
  useEffect(()=>{
   let stopped=false,running=false,scheduleKey='',events:ScheduledReminder[]=[],retryAt=0;
   async function tick(){
-   if(stopped||running||document.visibilityState!=='visible'||!hasReligiousConsent()||notificationPermission()!=='granted')return;
+   if(stopped||running||document.visibilityState!=='visible'||hasPushDevice()||!hasReligiousConsent()||notificationPermission()!=='granted')return;
    const prefs=readReminderPreferences(localStorage);
    const location=readPrayerLocation(localStorage);
    if(!(prefs.prayer||prefs.dhikr)||!location)return;
@@ -30,7 +31,7 @@ export function useReminders(revision:number){
     const registration=await navigator.serviceWorker.getRegistration();
     if(stopped||!registration?.active)return;
     const deliver=async()=>{
-     if(stopped||document.visibilityState!=='visible'||!hasReligiousConsent()||notificationPermission()!=='granted')return;
+     if(stopped||document.visibilityState!=='visible'||hasPushDevice()||!hasReligiousConsent()||notificationPermission()!=='granted')return;
      const now=Date.now(),latest=readReminderPreferences(localStorage);
      if(JSON.stringify([dateKey(),readPrayerLocation(localStorage),latest])!==key)return;
      const sent=readSentReminders(localStorage,now);
