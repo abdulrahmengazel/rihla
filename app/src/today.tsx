@@ -1,11 +1,12 @@
 import {useEffect,useState,type ReactNode} from 'react';
 import {Card,Stack,Button,Typography,ResponsiveGrid,TemplateSection,Progress} from './design/index';
-import {shift,prayers as prayerNames,type State,type Day,type Habit} from './core/model';
+import {shift,programActive,prayers as prayerNames,type State,type Day,type Habit} from './core/model';
 import {categories,completedCount,readDhikrCounts} from './adhkar-progress';
 import {readPrayerLocation} from './prayer-storage';
 import {cachedLocationTimes} from './prayer-times';
 import {nextPrayer,prayerKeys,prayerDate} from './prayer-clock';
 import {currentDhikrWindow,type DhikrCategoryId} from './reminder-schedule';
+import {activeQuranGoal,quranUnits} from './quran-plan';
 import {useRemote} from './use-remote';
 import './today.css';
 
@@ -29,7 +30,8 @@ export function TodayPage({state,date,day,renderHabit,onNavigate,onOpenDhikr}:{s
  const prayers=state.habits.filter(h=>h.group==='prayer');
  const done=prayers.filter(h=>(day.values[h.id]??0)>=h.target).length;
  const others=state.habits.filter(h=>h.group!=='prayer'&&h.group!=='dhikr'&&!['w5','w6','w7','w8'].includes(h.id));
- const activePrograms=state.programs.filter(p=>p.start<=date&&(p.duration===0||date<shift(p.start,p.duration)));
+ const activePrograms=state.programs.filter(p=>programActive(p,date));
+ const goal=activeQuranGoal(state,date);
  const openPrayer=()=>onNavigate('worship','prayer');
  return <div className="rihla-focused-today"><Stack>
   <Card variant="hero"><Stack>
@@ -42,6 +44,7 @@ export function TodayPage({state,date,day,renderHabit,onNavigate,onOpenDhikr}:{s
   {suggestions.length>0&&<Card><Stack><Typography variant="title" as="h2">مقترح لك الآن</Typography>{suggestions.map(s=><Button key={s.id} variant="tonal" onClick={()=>onOpenDhikr(s.id,window!.date)}>{s.title}</Button>)}</Stack></Card>}
   {!window&&<Button variant="tonal" onClick={()=>onNavigate('worship','adhkar')}>فتح الأذكار</Button>}
   <Button onClick={()=>onNavigate('quran')}>فتح المصحف</Button>
+  {goal&&<Card><Stack><Typography variant="title" as="h2">ورد القرآن</Typography><Typography>{goal.readings[date]??0} / {goal.target} {quranUnits[goal.unit]}</Typography><Progress label="تقدم ورد اليوم" value={goal.readings[date]??0} max={goal.target}/><Button variant="tonal" onClick={()=>onNavigate('journey','plan')}>تسجيل القراءة</Button></Stack></Card>}
   {activePrograms.length>0&&<Card><Stack><Typography variant="title" as="h2">برامجي النشطة</Typography>{activePrograms.map(p=>{const habits=state.habits.filter(h=>p.ids.includes(h.id));const done=habits.filter(h=>(day.values[h.id]??0)>=h.target).length;return <div key={p.id}><Typography>{p.name}</Typography><Typography variant="label">{done} / {habits.length} عادات</Typography>{habits.length>0&&<Progress label={p.name} value={done} max={habits.length}/>}</div>})}<Button variant="tonal" onClick={()=>onNavigate('journey','programs')}>عرض البرامج</Button></Stack></Card>}
   <details className="rihla-today-activities"><summary>أنشطتي وسجلاتي</summary><Stack>
    <div className="rds-row"><Button variant="tonal" onClick={()=>onNavigate('journey','plan')}>متابعة الختمة</Button><Button variant="tonal" onClick={()=>onNavigate('journey','programs')}>برامجي</Button><Button variant="tonal" onClick={()=>onNavigate('journey','journal')}>تدوين اليوم</Button><Button variant="tonal" onClick={()=>onNavigate('journey','stats')}>عرض التقدم</Button><Button variant="tonal" onClick={()=>onNavigate('worship','adhkar')}>متابعة الاستغفار</Button></div>
