@@ -104,3 +104,26 @@ jobs:
             app/test-results-w3/
             app/playwright-report-w3/
           retention-days: 14
+  reminder-service:
+    if: github.ref == 'refs/heads/engineering/w4-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: app/server/reminders
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=low
+      - name: Verify installed Web Push library without network delivery
+        run: |
+          node --input-type=module -e "import webPush from 'web-push'; import assert from 'node:assert/strict'; const keys=webPush.generateVAPIDKeys(); assert.equal(Buffer.from(keys.publicKey,'base64url').length,65); assert.equal(Buffer.from(keys.privateKey,'base64url').length,32); assert.equal(typeof webPush.sendNotification,'function')"
+      - run: node --test ../../qa/push-*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reminder-service-dependency-lock
+          path: app/server/reminders/package-lock.json
+          retention-days: 14
