@@ -17,7 +17,11 @@ export function createDeviceApi({registry,appOrigin,publicKey}){
  if(url.protocol!=='https:'||url.origin!==appOrigin||typeof publicKey!=='string'||!publicKey)throw Error('Invalid API configuration');
  const cors={'Access-Control-Allow-Origin':appOrigin,'Vary':'Origin','Access-Control-Allow-Methods':'GET, POST, PUT, DELETE, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization','Cache-Control':'no-store'};
  return async request=>{
-  if(request.headers.get('origin')!==appOrigin)return json(403,{error:'Origin not allowed'});
+  const requestUrl=new URL(request.url);
+  const origin=request.headers.get('origin');
+  // Same-origin browsers may omit Origin for a safe GET. Never extend this exception to writes.
+  const sameOriginConfig=origin===null&&request.method==='GET'&&requestUrl.origin===appOrigin&&requestUrl.pathname==='/v1/reminders/config'&&request.headers.get('sec-fetch-site')==='same-origin';
+  if(origin!==appOrigin&&!sameOriginConfig)return json(403,{error:'Origin not allowed'});
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
   const path=new URL(request.url).pathname;
   const respond=(status,body)=>json(status,body,cors);
