@@ -14,14 +14,14 @@ export function AdhkarPage({date,onProgress,initialCategory}:{date:string;initia
  const [selected,S]=useState<string|null>(()=>categories.some(c=>c.id===initialCategory)?initialCategory!:null);
  const [step,T]=useState(()=>{const c=categories.find(c=>c.id===initialCategory);return c?resumeStep(c,counts):0});
  const [error,E]=useState(''),[query,Q]=useState(''),[unfinished,F]=useState(false);
- const libraryRef=useRef<HTMLDivElement>(null),headingRef=useRef<HTMLHeadingElement>(null),returned=useRef(false);
+ const focusCounter=useRef(false),libraryRef=useRef<HTMLDivElement>(null),headingRef=useRef<HTMLHeadingElement>(null),returned=useRef(false);
  const category=categories.find(c=>c.id===selected);
  const index=category?.indices[step];
  const complete=(c:Category)=>completedCount(c,counts);
  const total=categories.reduce((n,c)=>n+c.indices.length,0),done=categories.reduce((n,c)=>n+complete(c),0);
  const visible=categories.filter(c=>(!unfinished||complete(c)<c.indices.length)&&normalize(c.title).includes(normalize(query)));
  useEffect(()=>{
-  if(selected){headingRef.current?.focus();return}
+  if(selected){if(focusCounter.current){headingRef.current?.closest('.rihla-dhikr-detail')?.querySelector<HTMLButtonElement>('.rds-counter-main')?.focus();focusCounter.current=false}else headingRef.current?.focus();return}
   if(returned.current){libraryRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();returned.current=false}
  },[selected,step]);
  function back(){returned.current=true;S(null)}
@@ -41,11 +41,11 @@ export function AdhkarPage({date,onProgress,initialCategory}:{date:string;initia
    </div>
   </Stack></div>}
   {error&&<p role="alert">{error}</p>}
-  <AdhkarLibraryTemplate categories={visible.map(c=>({id:c.id,title:c.title,completed:complete(c),total:c.indices.length,onOpen:()=>open(c)}))} onBack={back} backLabel="العودة إلى الأقسام" emptyTitle={query?'لا توجد نتائج مطابقة':'لا توجد أقسام غير مكتملة'} detail={category?<div className="rihla-dhikr-detail"><Stack>
+  <AdhkarLibraryTemplate categories={visible.map(c=>({id:c.id,title:c.title,completed:complete(c),total:c.indices.length,compact:true,onOpen:()=>open(c)}))} onBack={back} backLabel="العودة إلى الأقسام" emptyTitle={query?'لا توجد نتائج مطابقة':'لا توجد أقسام غير مكتملة'} detail={category?<div className="rihla-dhikr-detail"><Stack>
    <h2 ref={headingRef} tabIndex={-1} className="rds-type" data-variant="headline">{category.title}</h2>
    <Typography variant="label">الذكر {step+1} من {category.indices.length}</Typography>
    <Progress label="التنقل بين الأذكار" value={step+1} max={category.indices.length}/>
-   {index!==undefined&&<><DhikrCard key={index} {...adhkar[index]} value={Math.min(adhkar[index].target,counts[countKey(category.id,index)]??0)} onChange={n=>{const key=countKey(category.id,index),target=adhkar[index].target;if(n>target&&(counts[key]??0)>=target){advance();return}change(key,n,target)}}/>
+   {index!==undefined&&<><DhikrCard key={index} {...adhkar[index]} value={Math.min(adhkar[index].target,counts[countKey(category.id,index)]??0)} onChange={n=>{const key=countKey(category.id,index),target=adhkar[index].target;if(n>target&&(counts[key]??0)>=target){focusCounter.current=step+1<category.indices.length;advance();return}change(key,n,target)}}/>
     {(counts[countKey(category.id,index)]??0)>=adhkar[index].target&&<Typography><Icon name="check"/> تم إكمال الذكر</Typography>}
     <div className="rds-row"><Button variant="outlined" disabled={step===0} onClick={()=>T(step-1)}>السابق</Button><Button onClick={advance}>{step+1<category.indices.length?'التالي':'العودة للأقسام'}</Button></div>
    </>}
