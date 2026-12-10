@@ -2,7 +2,7 @@ export const prayerKeys=['Fajr','Dhuhr','Asr','Maghrib','Isha'] as const;
 export const validPrayerTime=(s:unknown):s is string=>typeof s==='string'&&/^([01]\d|2[0-3]):[0-5]\d(?:$|\s)/.test(s);
 function localParts(now:Date,timezone:string){return Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]))}
 export function prayerDate(now:Date,timezone:string){const p=localParts(now,timezone);return [p.year,p.month,p.day].join('-')}
-function wallTime(date:string,time:string,timezone:string){
+export function wallTime(date:string,time:string,timezone:string){
  if(!validPrayerTime(time))throw Error('Invalid prayer time');
  const wanted=Date.parse(date+'T'+time.slice(0,5)+':00Z');let instant=wanted;
  for(let i=0;i<4;i++){const p=localParts(new Date(instant),timezone);const actual=Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second+'Z');if(actual===wanted)return instant;instant+=wanted-actual}
