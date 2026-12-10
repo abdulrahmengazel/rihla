@@ -28,7 +28,7 @@ export function BackgroundReminderSettings({onChange}:{onChange:()=>void}){
   {device?<><Typography variant="label">{device.revoking?'إلغاء الاشتراك قيد التأكيد':device.expires<=Date.now()?'انتهت صلاحية الاشتراك':'الجهاز مسجل؛ قد يلزم تحديث الجدول'}</Typography>
    {!device.revoking&&device.origin===pushOrigin&&<Button disabled={busy} variant="tonal" onClick={()=>void act('sync')}>مزامنة التذكيرات الخلفية</Button>}
    <Button disabled={busy} variant="outlined" onClick={()=>void act('disable')}>إلغاء الاشتراك الخلفي</Button></>:<>
-   <label><input type="checkbox" checked={accepted} onChange={e=>A(e.target.checked)}/> أوافق على إرسال اشتراك جهازي ومواعيد التذكيرات إلى خدمة رحلة الخلفية.</label>
+   <label className="rihla-reminder-toggle"><input type="checkbox" checked={accepted} onChange={e=>A(e.target.checked)}/> أوافق على إرسال اشتراك جهازي ومواعيد التذكيرات إلى خدمة رحلة الخلفية.</label>
    <TextField label="رمز التسجيل التجريبي" value={code} autoComplete="off" type="password" onChange={e=>C(e.target.value)}/>
    <Button disabled={busy||!accepted||!code.trim()||notificationPermission()!=='granted'} onClick={()=>void act('enable')}>تفعيل الإشعارات الخلفية</Button>
   </>}
