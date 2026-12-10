@@ -1,33 +1,7 @@
 import {DatabaseSync} from 'node:sqlite';
-import {createHash,randomBytes,timingSafeEqual,createECDH} from 'node:crypto';
-import {MAX_HORIZON,validEvent} from './dispatch.mjs';
-
-const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
-const digest=token=>createHash('sha256').update(token).digest();
-const fail=(status,message)=>Object.assign(Error(message),{status});
-const base64url=(value,length)=>typeof value==='string'&&/^[A-Za-z0-9_-]+$/.test(value)&&Buffer.from(value,'base64url').length===length&&Buffer.from(value,'base64url').toString('base64url')===value;
-
-export function createSubscriptionValidator(allowedOrigins){
- const allowed=new Set(allowedOrigins.map(origin=>{
-  const url=new URL(origin);
-  if(url.protocol!=='https:'||url.origin!==origin)throw Error('Invalid provider origin');
-  return origin;
- }));
- if(!allowed.size)throw Error('Push provider allowlist required');
- return value=>{
-  try{
-   if(!value||typeof value.endpoint!=='string'||value.endpoint.length>2048)return null;
-   const url=new URL(value.endpoint);
-   if(!allowed.has(url.origin)||url.username||url.password||url.hash||url.pathname==='/')return null;
-   const {p256dh,auth}=value.keys??{};
-   if(!base64url(p256dh,65)||!base64url(auth,16))return null;
-   const point=Buffer.from(p256dh,'base64url');
-   if(point[0]!==4)return null;
-   const verifier=createECDH('prime256v1');verifier.generateKeys();verifier.computeSecret(point);
-   return {endpoint:url.href,keys:{p256dh,auth}};
-  }catch{return null}
- };
-}
+import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {MAX_HORIZON,validEvent,tokenPattern,digest,fail,createSubscriptionValidator} from './contracts.mjs';
+export {createSubscriptionValidator} from './contracts.mjs';
 
 // Operator-provisioned enrollment only. No shared credential in the frontend.
 // Each one-use token expires after 15 minutes; the device receives its own token.
