@@ -13,6 +13,7 @@ for(const width of [320,390,1280])test('settings layout and safety at '+width,as
   const panels=page.locator('.rihla-settings-panels > .rds-card');
   await expect(panels).toHaveCount(3);
   await expect(panels.nth(0).getByRole('heading',{name:'الإشعارات والتذكيرات'})).toBeVisible();
+  for(const control of await panels.nth(0).locator('.rihla-reminder-toggle,.rihla-reminder-delay select').all())expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(48);
   const a=await panels.nth(0).boundingBox(),b=await panels.nth(1).boundingBox();
   expect(a).not.toBeNull();expect(b).not.toBeNull();
   if(width>=1024)expect(Math.abs(a!.y-b!.y)).toBeLessThan(2);
