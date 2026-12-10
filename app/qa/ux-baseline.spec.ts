@@ -1,5 +1,5 @@
 import {test,expect,type Locator} from '@playwright/test';
-import {fresh} from '../src/core/model';
+import {fresh,suggestedRizqProgram} from '../src/core/model';
 
 const date='2026-12-09';
 for(const scenario of ['fresh','populated'] as const)test('daily focused UX '+scenario,async({page},info)=>{
@@ -8,7 +8,7 @@ for(const scenario of ['fresh','populated'] as const)test('daily focused UX '+sc
  if(scenario==='populated'){
   const state=fresh();
   state.start=date;
-  state.programs=state.programs.map(p=>({...p,start:date}));
+  state.programs=[suggestedRizqProgram(date)];
   state.days[date]={values:{w1:1,ist:15},notes:{note:'ملاحظة سابقة'},charity:[],read:20};
   await page.addInitScript(({state,date})=>{
    if(!localStorage.getItem('rihla-v4-preview')){
