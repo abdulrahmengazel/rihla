@@ -44,16 +44,17 @@ export async function dispatchBatch(store,send,clock=Date.now){
  }));
  return {claimed:rows.length,sent:outcomes.filter(r=>r.status==='fulfilled'&&r.value==='sent').length,failed:outcomes.filter(r=>r.status==='rejected'||r.value==='failed').length};
 }
+export function createRuntime(config,{poolOptions={},clock=Date.now,transportLibrary=webPush}={}){
+ const pool=new pg.Pool({connectionString:config.connectionString,max:4,connectionTimeoutMillis:3000,statement_timeout:4000,query_timeout:5000,idleTimeoutMillis:10000,allowExitOnIdle:true,...poolOptions});
+ pool.on('error',()=>console.error('Reminder database connection interrupted'));
+ const store=createPostgresStore(pool,{...config,clock});
+ const send=createWebPushTransport({webPush:transportLibrary,loadSubscription:store.loadSubscription,allowedOrigins:config.allowedOrigins,vapid:config.vapid});
+ const api=createDeviceApi({registry:store,appOrigin:config.origin,publicKey:config.vapid.publicKey});
+ return {pool,store,api,dispatch:()=>dispatchBatch(store,send,clock)};
+}
 let runtime;
 export function getRuntime(){
  const config=readConfig(process.env);
  if(!config)return null;
- if(runtime)return runtime;
- const pool=new pg.Pool({connectionString:config.connectionString,max:4,connectionTimeoutMillis:3000,statement_timeout:4000,query_timeout:5000,idleTimeoutMillis:10000,allowExitOnIdle:true});
- pool.on('error',()=>console.error('Reminder database connection interrupted'));
- const store=createPostgresStore(pool,config);
- const send=createWebPushTransport({webPush,loadSubscription:store.loadSubscription,allowedOrigins:config.allowedOrigins,vapid:config.vapid});
- const api=createDeviceApi({registry:store,appOrigin:config.origin,publicKey:config.vapid.publicKey});
- runtime={pool,store,api,dispatch:()=>dispatchBatch(store,send)};
- return runtime;
+ return runtime??=createRuntime(config);
 }
