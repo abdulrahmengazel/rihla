@@ -46,11 +46,13 @@ for(const scenario of ['fresh','populated'] as const)test('daily focused UX '+sc
  await start();
  await click(page.getByText('أنشطتي وسجلاتي',{exact:true}));
  await click(button('متابعة الختمة'));
- const reading=page.getByRole('spinbutton',{name:'نسبة القراءة %',exact:true}).first();
+ await fill(page.getByRole('spinbutton',{name:'المقدار اليومي',exact:true}),'40');
+ await click(button('تفعيل الورد'));
+ const reading=page.getByRole('spinbutton',{name:'المقدار المقروء',exact:true});
  await fill(reading,'35');
  await expect(reading).toHaveValue('35');
- await expect.poll(()=>page.evaluate(d=>JSON.parse(localStorage.getItem('rihla-v4-preview')??'{}').days?.[d]?.read,date)).toBe(35);
- record('recordReading',3);
+ await expect.poll(()=>page.evaluate(d=>JSON.parse(localStorage.getItem('rihla-v4-preview')??'{}').quranGoals?.[0]?.readings?.[d],date)).toBe(35);
+ record('recordReading',5);
 
  await start();
  await click(page.getByText('أنشطتي وسجلاتي',{exact:true}));
@@ -73,6 +75,6 @@ for(const scenario of ['fresh','populated'] as const)test('daily focused UX '+sc
  await click(button('فتح المصحف'));
  await expect(page).toHaveURL(/mushaf-preview\.html\?source=qf&integrated=1/);
  record('openMushaf',1);
- expect(Object.values(measures).reduce((sum,value)=>sum+value,0)).toBe(18);
+ expect(Object.values(measures).reduce((sum,value)=>sum+value,0)).toBe(20);
  await info.attach('ux-focused-'+scenario,{body:JSON.stringify({scenario,width:390,measures},null,2),contentType:'application/json'});
 });
