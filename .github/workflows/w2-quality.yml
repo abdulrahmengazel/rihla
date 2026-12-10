@@ -1,7 +1,7 @@
 name: W2 foundations quality
 on:
   push:
-    branches: [engineering/w2-foundations, engineering/w3-migration]
+    branches: [engineering/w2-foundations, engineering/w3-migration, engineering/w4-ux]
     paths:
       - 'app/**'
       - '.github/workflows/**'
@@ -81,7 +81,7 @@ jobs:
         run: npx playwright test --config=playwright.p0.config.ts --reporter=line
 
   w3-experience:
-    if: github.ref == 'refs/heads/engineering/w3-migration'
+    if: github.ref == 'refs/heads/engineering/w3-migration' || github.ref == 'refs/heads/engineering/w4-ux'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
