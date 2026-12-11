@@ -175,7 +175,7 @@ def main():
     selection=json.loads((ROOT/"approved_reciters.json").read_text())
     reciters=[r for r in selection["reciters"] if r["provider"]=="itqan"]
     ids={r["recitation_id"] for r in reciters}
-    if ids!={11,131,132,133,134,136} or len(reciters)!=6:
+    if ids!={131,132,133,134,136} or len(reciters)!=5 or set(selection['excluded_recitation_ids'])!={11,135}:
         raise ValueError("approved selection mismatch")
     failed=0
     for r in reciters:
