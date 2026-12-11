@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Audit approved Fanar recitations: track and timing metadata, not audio bytes."""
+import argparse
+import json
+import pathlib
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, build_opener, HTTPRedirectHandler
+from inspect_data import COUNTS
+
+ROOT = pathlib.Path(__file__).resolve().parent
+BASE = "https://api.cms.itqan.dev/recitations/"
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def fetch(id):
+    opener = build_opener(NoRedirect())
+    tracks = []
+    total = None
+    for page in range(1,115):
+        url = f"{BASE}{id}/?" + urlencode({"page":page,"page_size":20})
+        with opener.open(Request(url, headers={"Accept":"application/json","Accept-Language":"ar",
+            "X-Client-Name":"rihla-research"}),timeout=25) as response:
+            raw = response.read(16*1024*1024+1)
+        if len(raw)>16*1024*1024:
+            raise ValueError("response limit")
+        body = json.loads(raw)
+        if isinstance(body,list):
+            if page != 1:
+                raise ValueError("unexpected list envelope")
+            return body
+        n, items = body["count"],body["results"]
+        if type(n) is not int or not 0<=n<=114 or not isinstance(items,list) or (total is not None and n!=total):
+            raise ValueError("pagination metadata")
+        total = n
+        tracks.extend(items)
+        if len(tracks)==total:
+            return tracks
+        if not items or len(tracks)>total:
+            raise ValueError("pagination coverage")
+    raise ValueError("pagination limit")
+
+def audit(tracks, advertised):
+    seen=set()
+    invalid_tracks=[]
+    missing_timings=[]
+    invalid_timings=[]
+    complete=0
+    word_fields=set()
+    track_fields=set()
+    timing_fields=set()
+    total_bytes=0
+    duration=0
+    for t in tracks:
+        track_fields.update(t)
+        s=t["surah_number"]
+        if type(s) is not int or not 1<=s<=114 or s in seen:
+            raise ValueError("surah identity")
+        seen.add(s)
+        ms=t.get("duration_ms")
+        size=t.get("size_bytes")
+        url=urlsplit(t.get("audio_url") or "")
+        if not (type(ms) is int and ms>0 and type(size) is int and size>0 and url.scheme=="https" and url.hostname and not url.username and not url.password and t.get("ayahs_count")==COUNTS[s-1]):
+            invalid_tracks.append(s)
+        else:
+            total_bytes+=size
+            duration+=ms
+        ts=t.get("ayahs_timings")
+        if not ts:
+            missing_timings.append(s)
+            continue
+        if not isinstance(ts,list):
+            invalid_timings.append(s)
+            continue
+        keys=set()
+        valid=True
+        previous_end=0
+        for x in ts:
+            timing_fields.update(x)
+            k=x.get("ayah_key")
+            a,b,d=x.get("start_ms"),x.get("end_ms"),x.get("duration_ms")
+            if not isinstance(k,str) or k in keys or not all(type(v) is int for v in (a,b,d,ms)) or not (0<=a<b<=ms and d==b-a and a>=previous_end):
+                valid=False
+            else:
+                previous_end=b
+            keys.add(k)
+            word_fields.update(f for f in x if "word" in f.lower() or "segment" in f.lower())
+        if keys!={f"{s}:{a}" for a in range(1,COUNTS[s-1]+1)}:
+            valid=False
+        if valid:
+            complete+=1
+        else:
+            invalid_timings.append(s)
+    coverage=seen==set(range(1,115))
+    return {"surahs":len(seen),"missing_surahs":sorted(set(range(1,115))-seen),
+        "invalid_track_surahs":invalid_tracks,"complete_ayah_timing_surahs":complete,
+        "missing_timing_surahs":len(missing_timings),"invalid_timing_surahs":invalid_timings,
+        "track_fields":sorted(track_fields),"ayah_timing_fields":sorted(timing_fields),
+        "possible_word_timing_fields":sorted(word_fields),"declared_timing":advertised,
+        "total_bytes_metadata":total_bytes,"total_duration_ms_metadata":duration,
+        "track_metadata_pass":coverage and not invalid_tracks,
+        "ayah_timing_metadata_pass":coverage and complete==114 and not invalid_timings,
+        "word_timing_verified":False,"audio_playback_verified":False}
+
+def self_test():
+    t={"surah_number":1,"duration_ms":700,"size_bytes":800,"audio_url":"https://example.com/a.mp3","ayahs_count":7,
+        "ayahs_timings":[{"ayah_key":f"1:{i}","start_ms":(i-1)*100,"end_ms":i*100,"duration_ms":100} for i in range(1,8)]}
+    assert audit([t],"ayah")["complete_ayah_timing_surahs"]==1
+    assert not audit([t],"ayah")["track_metadata_pass"]
+    t["ayahs_timings"][1]["start_ms"]=50
+    assert audit([t],"ayah")["invalid_timing_surahs"]==[1]
+    t["ayahs_timings"]=[]
+    assert audit([t],None)["missing_timing_surahs"]==1
+    print("Audio metadata helper tests passed")
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--self-test",action="store_true")
+    args=parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    selection=json.loads((ROOT/"approved_reciters.json").read_text())
+    reciters=[r for r in selection["reciters"] if r["provider"]=="itqan"]
+    ids={r["recitation_id"] for r in reciters}
+    if ids!={11,131,132,133,134,136} or len(reciters)!=6:
+        raise ValueError("approved selection mismatch")
+    failed=0
+    for r in reciters:
+        try:
+            report=audit(fetch(r["recitation_id"]),r["timing"])
+            passed=report["track_metadata_pass"] and (r["timing"] not in ("ayah","word") or report["ayah_timing_metadata_pass"])
+            failed+=not passed
+            print(json.dumps({"recitation_id":r["recitation_id"],"key":r["key"],"status":"ok" if passed else "failed",**report}))
+        except Exception as exc:
+            failed+=1
+            print(json.dumps({"recitation_id":r["recitation_id"],"status":"failed","error":type(exc).__name__,"http_status":getattr(exc,"code",None)}))
+    return int(bool(failed))
+
+if __name__=="__main__":
+    raise SystemExit(main())
