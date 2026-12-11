@@ -44,16 +44,10 @@
       "provider": "itqan",
       "recitation_id": 136,
       "timing": "ayah"
-    },
-    {
-      "key": "badr-alturki",
-      "name_ar": "بدر التركي",
-      "provider": "itqan",
-      "recitation_id": 11,
-      "timing": "word"
     }
   ],
   "excluded_recitation_ids": [
+    11,
     135
   ],
   "requirements": {
