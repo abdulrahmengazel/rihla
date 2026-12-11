@@ -12,7 +12,7 @@ async function readBody(request){
  }catch(error){if(error.status)throw error;throw Object.assign(Error('Invalid JSON'),{status:400})}
  finally{reader.releaseLock()}
 }
-export function createDeviceApi({registry,appOrigin,publicAppOrigin,publicKey}){
+export function createDeviceApi({registry,appOrigin,publicAppOrigin,publicKey,selfEnrollment}){
  const url=new URL(appOrigin);
  if(url.protocol!=='https:'||url.origin!==appOrigin||typeof publicKey!=='string'||!publicKey)throw Error('Invalid API configuration');
  if(publicAppOrigin!==undefined&&(typeof publicAppOrigin!=='string'||new URL(publicAppOrigin).protocol!=='https:'||new URL(publicAppOrigin).origin!==publicAppOrigin))throw Error('Invalid public app origin');
@@ -28,7 +28,14 @@ export function createDeviceApi({registry,appOrigin,publicAppOrigin,publicKey}){
   const path=new URL(request.url).pathname;
   const respond=(status,body)=>json(status,body,cors);
   try{
-   if(path==='/v1/reminders/config'&&request.method==='GET')return respond(200,{publicKey});
+   if(path==='/v1/reminders/config'&&request.method==='GET')return respond(200,{publicKey,...(selfEnrollment&&origin===publicAppOrigin?{selfEnrollment:true}:{})});
+   if(request.method==='POST'&&['/v1/reminders/enrollment/challenge','/v1/reminders/enrollment/confirm'].includes(path)){
+    if(!selfEnrollment||!publicAppOrigin||origin!==publicAppOrigin)return respond(404,{error:'Not found'});
+    const body=await readBody(request);
+    if(!body||typeof body!=='object')return respond(400,{error:'Invalid enrollment'});
+    if(path.endsWith('/challenge')){await selfEnrollment.challenge(body);return respond(202,{accepted:true})}
+    return respond(201,await registry.confirmChallenge(body.id,body.proof,body.subscription,body.consent));
+   }
    if(path==='/v1/reminders/devices'&&request.method==='POST'){
     const body=await readBody(request);
     if(!body||typeof body!=='object')return respond(400,{error:'Invalid enrollment'});
@@ -45,7 +52,7 @@ export function createDeviceApi({registry,appOrigin,publicAppOrigin,publicKey}){
    if(request.method==='DELETE'){await registry.revoke(device,token);return new Response(null,{status:204,headers:cors})}
    return respond(405,{error:'Method not allowed'});
   }catch(error){
-   const status=[400,401,409,413,415].includes(error?.status)?error.status:500;
+   const status=[400,401,409,413,415,429].includes(error?.status)?error.status:500;
    return respond(status,{error:status===500?'Service unavailable':error.message});
   }
  };
