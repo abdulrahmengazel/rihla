@@ -25,3 +25,28 @@ GET /healthz يعيد running/reminders=false/cron=false. واجهة الإشع�
 ## تحقق CI
 
 اختبارات PostgreSQL 16 السابقة محفوظة؛ أضيفت 3 اختبارات لوضع الإيقاف الآمن، تهيئة PORT وTLS، وعزل دورات dispatch وإغلاق الاتصال. يبني CI الحاوية ويختبر healthz و503 دون أسرار أو خدمة مدفوعة. إثبات ذلك لا يعادل نشر Heroku أو اختبار تسليم Web Push الحقيقي.
+
+## تحديث 2026-12-11 — Heroku الفعلي والواجهة الخاصة
+
+بحسب نتائج أوامر المستخدم، تم إنشاء rihla-backend في eu، Essential-0 وBasic، وبناء/رفع الحاوية. ترفض Registry صيغة OCI index؛ استخدم Docker buildx مع provenance=false وsbom=false وoci-mediatypes=false. تم إنشاء الجداول الثلاثة، وحُلّ UNABLE_TO_GET_ISSUER_CERT_LOCALLY باستخدام CA إقليمية eu-west-1 في RIHLA_PG_CA_PEM دون تعطيل التحقق. healthz أعاد reminders=true وcron=false؛ اختبارات الأصل المصرح 200 والأصل الآخر 403 أكدها المستخدم. لا مفاتيح خاصة في المستودع.
+
+اعتمد المستخدم دمج واجهة المعاينة في الـdyno نفسه. Dockerfile.preview متعدد المراحل مستقل عن Dockerfile.heroku. سياق البناء app/؛ القيم العامة فقط VITE_RIHLA_PUSH_ORIGIN=https://rihla-backend-168f398248a9.herokuapp.com وVITE_QF_API_BASE=https://rihla-quran-api.netlify.app. لا تعديل لوسيط القرآن أو main أو GitHub Pages. CI الجديد heroku-preview يبني ويفحص الواجهة، صفحة الدخول، رفض الأصول دون جلسة، SW والـmanifest. لم يُنشر المرشح الجديد بعد.
+
+بعد نجاح CI، من جذر المستودع:
+
+```sh
+git switch engineering/w4-ux
+git pull --ff-only
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false --output=type=image,push=true,oci-mediatypes=false -f app/Dockerfile.preview -t registry.heroku.com/rihla-backend/web app
+````
+
+اضبط الإعدادات في حساب Heroku الحالي بدون طباعة القيم السرية، قبل release (الصورة القديمة لا تعرف خيار preview):
+
+```sh
+read -rs -p 'Preview password (32+ random URL-safe characters): ' PREVIEW_PASSWORD; echo
+heroku config:set RIHLA_PREVIEW_ENABLED=true RIHLA_PREVIEW_PASSWORD="$PREVIEW_PASSWORD" RIHLA_PUSH_APP_ORIGIN=https://rihla-backend-168f398248a9.herokuapp.com RIHLA_PUSH_CRON_ENABLED=false -a rihla-backend >/dev/null
+unset PREVIEW_PASSWORD
+heroku container:release web -a rihla-backend
+````
+
+الدخول عبر / أو /__preview/login. كلمة مرور عشوائية قوية مستقلة؛ لا إعادة استعمال مفاتيح VAPID. جلسة موقعة 7 أيام Secure/HttpOnly/SameSite=Strict، الحد 10 محاولات في الدقيقة على مستوى العملية. الخادم يمنع تنزيل الأصول واستخدام API من دون جلسة، ويحتفظ بخطوة الموافقة والرمز الأحادي وBearer للمستخدم. لا تُعتبر الجلسة تشفيراً للتخزين المحلي؛ يعمل PWA دون اتصال وقد تبقى أصول وبيانات على الجهاز بعد انتهاء الجلسة، أعد تسجيل الدخول من /__preview/login عند الحاجة. لا تثبت على أجهزة مشتركة. يجب التحقق فعلياً من الوصول لوسيط المصحف من أصل Heroku ومن تثبيت العامل وإرسال إشعار حقيقي على الهاتف. لا تفعل cron قبل اختبار التسجيل والمزامنة. لا تضف Dyno ثانياً ولا تعد إنشاء PostgreSQL.
