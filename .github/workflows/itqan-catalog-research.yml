@@ -42,3 +42,32 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check uharfbuzz==0.39.3
       - name: Audit Arabic RTL shaping (no asset uploads)
         run: python3 research/itqan/inspect_shaping.py
+
+  flutter-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.32.8'
+          channel: stable
+          cache: false
+      - name: Stage pinned assets in runner temporary directory
+        run: |
+          python3 -m pip install --disable-pip-version-check fonttools==4.55.3
+          python3 research/itqan/stage_flutter_assets.py "$RUNNER_TEMP/itqan_assets"
+      - name: Run isolated Flutter engine probe
+        env:
+          ITQAN_ASSET_DIR: ${{ runner.temp }}/itqan_assets
+        run: |
+          flutter create --no-pub --platforms=android --project-name itqan_render_probe "$RUNNER_TEMP/itqan_render_probe"
+          cp research/itqan/flutter_probe/flow_test.dart "$RUNNER_TEMP/itqan_render_probe/test/flow_test.dart"
+          cd "$RUNNER_TEMP/itqan_render_probe"
+          flutter pub get
+          flutter test test/flow_test.dart --reporter expanded
+      - name: Remove staged assets
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/itqan_assets" "$RUNNER_TEMP/itqan_render_probe"
