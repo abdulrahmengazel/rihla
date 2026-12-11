@@ -35,6 +35,7 @@ export async function createPreview({origin,password,directory},api,{clock=Date.
  return async req=>{
   const url=new URL(req.url),path=url.pathname;
   if(path==='/__preview/login'){
+   if(req.method==='GET')return login();
    if(req.method!=='POST'||req.headers.get('origin')!==origin||req.headers.get('content-type')?.split(';')[0]!=='application/x-www-form-urlencoded')return reply(403,'Forbidden');
    const time=clock();if(time-windowStart>=60000||time<windowStart){windowStart=time;attempts=0}
    if(++attempts>10)return reply(429,'Try again later',{'Retry-After':'60'});
