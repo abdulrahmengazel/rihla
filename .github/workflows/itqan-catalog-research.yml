@@ -64,10 +64,10 @@ jobs:
           ITQAN_ASSET_DIR: ${{ runner.temp }}/itqan_assets
         run: |
           flutter create --no-pub --platforms=android --project-name itqan_render_probe "$RUNNER_TEMP/itqan_render_probe"
-          cp research/itqan/flutter_probe/flow_test.dart "$RUNNER_TEMP/itqan_render_probe/test/flow_test.dart"
+          cp research/itqan/flutter_probe/*.dart "$RUNNER_TEMP/itqan_render_probe/test/"
           cd "$RUNNER_TEMP/itqan_render_probe"
           flutter pub get
-          flutter test test/flow_test.dart --reporter expanded
+          flutter test test/flow_test.dart test/plain_reader_test.dart --reporter expanded
       - name: Remove staged assets
         if: always()
         run: rm -rf "$RUNNER_TEMP/itqan_assets" "$RUNNER_TEMP/itqan_render_probe"
