@@ -5,18 +5,20 @@ import json
 import os
 import re
 import sys
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, urlencode
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 BASE = "https://api.cms.itqan.dev/"
 ENDPOINTS = ("packages/", "reciters/", "recitations/")
 MAX_PAGES = 100
+PAGE_SIZE = 100
 MAX_BYTES = 8 * 1024 * 1024
 MATCH = re.compile(r"1441|qcf|hafs|حفص|tajweed|تجويد|minsh[aeo]w[iy]|منشاوي|معلم|muallim|teacher", re.I)
 SAFE_KEYS = {"id", "slug", "name", "title", "category", "type", "version", "license",
              "licence", "publisher", "reciter", "riwayah", "access", "access_status",
-             "latest_version", "language", "languages", "tags", "name_ar", "name_en"}
+             "latest_version", "language", "languages", "tags", "name_ar", "name_en",
+             "surahs_count", "recitations_count", "access_status", "requires_approval", "folders", "is_default"}
 
 def safe_url(url):
     p = urlparse(url)
@@ -29,6 +31,8 @@ def rows(value):
         return value, None
     if isinstance(value, dict) and isinstance(value.get("results"), list):
         return value["results"], value.get("next")
+    if isinstance(value, dict) and isinstance(value.get('packages'), list):
+        return value['packages'], None
     raise ValueError("Unrecognized response envelope")
 
 def metadata(value, depth=0):
@@ -43,7 +47,12 @@ def metadata(value, depth=0):
     return value if isinstance(value, (int, float, bool)) else None
 
 def scan(endpoint):
-    url = urljoin(BASE, endpoint)
+    base_url = urljoin(BASE, endpoint)
+    paginated = endpoint != "packages/"
+    page = 1
+    def page_url(n):
+        return base_url + "?" + urlencode({"page": n, "page_size": PAGE_SIZE})
+    url = page_url(page) if paginated else base_url
     seen, fields, candidates = set(), set(), []
     count = 0
     headers = {"Accept": "application/json", "Accept-Language": "ar",
@@ -66,7 +75,11 @@ def scan(endpoint):
             raw = response.read(MAX_BYTES + 1)
         if len(raw) > MAX_BYTES:
             raise ValueError("Response size limit")
-        items, next_url = rows(json.loads(raw))
+        body = json.loads(raw)
+        items, next_url = rows(body)
+        total = body.get('count') if isinstance(body, dict) else None
+        if paginated and (type(total) is not int or total < 0):
+            raise ValueError('Missing or invalid count')
         for item in items:
             if not isinstance(item, dict):
                 raise ValueError("Unexpected catalog row")
@@ -74,13 +87,22 @@ def scan(endpoint):
             fields.update(item.keys())
             if MATCH.search(json.dumps(item, ensure_ascii=False)):
                 candidates.append(metadata(item))
-        url = urljoin(url, next_url) if next_url else None
+        if paginated:
+            if count > total or (count < total and not items):
+                raise ValueError('Inconsistent pagination count')
+            page += 1
+            url = page_url(page) if count < total else None
+        else:
+            url = urljoin(url, next_url) if next_url else None
+            if not url and type(total) is int and count != total:
+                raise ValueError('Incomplete package catalog')
     return {"endpoint": endpoint, "status": "ok", "count": count,
             "pages": len(seen), "fields": sorted(fields), "candidates": candidates}
 
 def self_test():
     assert rows({"results": [{"id": 1}], "next": None}) == ([{"id": 1}], None)
     assert rows([]) == ([], None)
+    assert rows({"packages": [{"slug": "hafs"}]}) == ([{"slug": "hafs"}], None)
     assert MATCH.search("محمد صديق المنشاوي المعلم")
     assert MATCH.search("Hafs 1441")
     assert metadata({"id": 1, "secret": "hidden", "name": "Hafs"}) == {"id": 1, "name": "Hafs"}
