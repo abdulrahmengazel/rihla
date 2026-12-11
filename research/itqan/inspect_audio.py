@@ -48,6 +48,9 @@ def audit(tracks, advertised):
     invalid_timings=[]
     complete=0
     reasons=Counter()
+    bounds_details=Counter()
+    max_tail_overrun=0
+    max_overlap=0
     reason_surahs={}
     examples=[]
     word_fields=set()
@@ -92,10 +95,20 @@ def audit(tracks, advertised):
             else:
                 if not 0<=a<b<=ms:
                     row_issues.append("outside_track_or_empty")
+                    if a<0:
+                        bounds_details["negative_start"]+=1
+                    if b<=a:
+                        bounds_details["empty_or_reversed"]+=1
+                    if b>ms:
+                        bounds_details["end_after_track"]+=1
+                        max_tail_overrun=max(max_tail_overrun,b-ms)
+                        if k==f"{s}:{COUNTS[s-1]}":
+                            bounds_details["final_ayah_end_after_track"]+=1
                 if d!=b-a:
                     row_issues.append("duration_mismatch")
                 if a<previous_end:
                     row_issues.append("overlap")
+                    max_overlap=max(max_overlap,previous_end-a)
                 if a<previous_start:
                     row_issues.append("nonmonotonic_start")
                 previous_end=b
@@ -122,6 +135,7 @@ def audit(tracks, advertised):
     return {"surahs":len(seen),"missing_surahs":sorted(set(range(1,115))-seen),
         "invalid_track_surahs":invalid_tracks,"complete_ayah_timing_surahs":complete,
         "missing_timing_surahs":len(missing_timings),"invalid_timing_surahs":invalid_timings,
+        "bounds_details":dict(bounds_details),"max_tail_overrun_ms":max_tail_overrun,"max_overlap_ms":max_overlap,
         "timing_issue_counts":dict(reasons),"timing_issue_surah_counts":{k:len(v) for k,v in reason_surahs.items()},
         "timing_issue_examples":examples,
         "track_fields":sorted(track_fields),"ayah_timing_fields":sorted(timing_fields),
@@ -141,6 +155,12 @@ def self_test():
     assert report["invalid_timing_surahs"]==[1]
     assert report["timing_issue_counts"]["overlap"]==1
     assert report["timing_issue_counts"]["duration_mismatch"]==1
+    t["ayahs_timings"][1]["start_ms"]=100
+    t["ayahs_timings"][-1]["end_ms"]=705
+    t["ayahs_timings"][-1]["duration_ms"]=105
+    report=audit([t],"ayah")
+    assert report["bounds_details"]["final_ayah_end_after_track"]==1
+    assert report["max_tail_overrun_ms"]==5
     t["ayahs_timings"]=[]
     assert audit([t],None)["missing_timing_surahs"]==1
     print("Audio metadata helper tests passed")
