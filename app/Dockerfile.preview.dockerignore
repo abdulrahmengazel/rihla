@@ -1,0 +1,11 @@
+**/node_modules
+**/.env
+**/.env.*
+**/*.sqlite*
+**/*.pem
+**/*.key
+**/.git
+dist
+coverage
+test-results*
+playwright-report*
