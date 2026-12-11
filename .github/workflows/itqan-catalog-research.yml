@@ -71,3 +71,15 @@ jobs:
       - name: Remove staged assets
         if: always()
         run: rm -rf "$RUNNER_TEMP/itqan_assets" "$RUNNER_TEMP/itqan_render_probe"
+
+  layout-discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install inspection dependency
+        run: python3 -m pip install --disable-pip-version-check fonttools==4.55.3
+      - name: Inspect research layout metadata
+        run: python3 research/itqan/inspect_layout.py
