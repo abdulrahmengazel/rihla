@@ -18,7 +18,7 @@ MATCH = re.compile(r"1441|qcf|hafs|حفص|tajweed|تجويد|minsh[aeo]w[iy]|م�
 SAFE_KEYS = {"id", "slug", "name", "title", "category", "type", "version", "license",
              "licence", "publisher", "reciter", "riwayah", "access", "access_status",
              "latest_version", "language", "languages", "tags", "name_ar", "name_en",
-             "surahs_count", "recitations_count", "access_status", "requires_approval", "folders", "is_default"}
+             "surahs_count", "recitations_count", "access_status", "requires_approval", "folders", "is_default", "qualities", "timing_level", "asset_slug", "asset_name", "version_number"}
 
 def safe_url(url):
     p = urlparse(url)
@@ -33,6 +33,11 @@ def rows(value):
         return value["results"], value.get("next")
     if isinstance(value, dict) and isinstance(value.get('packages'), list):
         return value['packages'], None
+    if isinstance(value, dict) and isinstance(value.get("assets"), list):
+        return value["assets"], None
+    if isinstance(value, dict):
+        # Report shape only; never dump the response.
+        print(json.dumps({"envelope_fields": {k: type(v).__name__ for k,v in value.items()}}))
     raise ValueError("Unrecognized response envelope")
 
 def metadata(value, depth=0):
@@ -85,7 +90,7 @@ def scan(endpoint):
                 raise ValueError("Unexpected catalog row")
             count += 1
             fields.update(item.keys())
-            if MATCH.search(json.dumps(item, ensure_ascii=False)):
+            if endpoint == 'packages/' or MATCH.search(json.dumps(item, ensure_ascii=False)):
                 candidates.append(metadata(item))
         if paginated:
             if count > total or (count < total and not items):
@@ -103,6 +108,7 @@ def self_test():
     assert rows({"results": [{"id": 1}], "next": None}) == ([{"id": 1}], None)
     assert rows([]) == ([], None)
     assert rows({"packages": [{"slug": "hafs"}]}) == ([{"slug": "hafs"}], None)
+    assert rows({"assets": [{"slug": "hafs"}]}) == ([{"slug": "hafs"}], None)
     assert MATCH.search("محمد صديق المنشاوي المعلم")
     assert MATCH.search("Hafs 1441")
     assert metadata({"id": 1, "secret": "hidden", "name": "Hafs"}) == {"id": 1, "name": "Hafs"}
