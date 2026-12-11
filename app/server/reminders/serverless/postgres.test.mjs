@@ -38,8 +38,9 @@ test('PostgreSQL storage and API enforce concurrent claims and consent',async()=
   await pool.query(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
   let now=start;
   const store=createPostgresStore(pool,{allowedOrigins:[provider],clock:()=>now});
-  const handler=createDeviceApi({registry:store,appOrigin:origin,publicKey:'test-public-key'});
-  const req=(path,method,body,token)=>handler(new Request('https://api.example.invalid'+path,{method,headers:{origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}));
+  const publicAppOrigin='https://abdulrahmengazel.github.io';
+  const handler=createDeviceApi({registry:store,appOrigin:origin,publicAppOrigin,publicKey:'test-public-key'});
+  const req=(path,method,body,token,from=origin)=>handler(new Request('https://api.example.invalid'+path,{method,headers:{origin:from,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})}));
   const ec=createECDH('prime256v1');ec.generateKeys();
   const subscription={endpoint:provider+'/test-device',keys:{p256dh:ec.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
   const enrollmentToken=await store.provision();
@@ -48,11 +49,12 @@ test('PostgreSQL storage and API enforce concurrent claims and consent',async()=
   assert.equal((await handler(new Request(origin+'/v1/reminders/config',{headers:{'sec-fetch-site':'cross-site'}}))).status,403);
   assert.equal((await handler(new Request(origin+'/v1/reminders/devices',{method:'POST',headers:{'sec-fetch-site':'same-origin','content-type':'application/json'},body:JSON.stringify(body)}))).status,403);
   assert.equal((await req('/v1/reminders/devices','POST',{...body,consent:false})).status,400);
-  const responses=await Promise.all([req('/v1/reminders/devices','POST',body),req('/v1/reminders/devices','POST',body)]);
+  assert.equal((await req('/v1/reminders/devices','POST',{...body,enrollmentToken:undefined},undefined,publicAppOrigin)).status,401);
+  const responses=await Promise.all([req('/v1/reminders/devices','POST',body,undefined,publicAppOrigin),req('/v1/reminders/devices','POST',body,undefined,publicAppOrigin)]);
   assert.deepEqual(responses.map(r=>r.status).sort(),[201,401]);
   const device=await responses.find(r=>r.status===201).json(),path='/v1/reminders/devices/'+device.id;
   assert.equal((await req(path,'PUT',{events:[event]},enrollmentToken)).status,401);
-  assert.equal((await req(path,'PUT',{events:[event]},device.token)).status,200);
+  assert.equal((await req(path,'PUT',{events:[event]},device.token,publicAppOrigin)).status,200);
   const sends=[];
   const send=async(id,e,opts)=>{sends.push({id,e,opts})};
   now=event.at;
@@ -67,7 +69,7 @@ test('PostgreSQL storage and API enforce concurrent claims and consent',async()=
   assert.equal(claimed.length,1);
   assert.equal((await req(path,'PUT',{events:[]},device.token)).status,200);
   assert.equal(await store.isClaimed(device.id,later.id,now),false);
-  assert.equal((await req(path,'DELETE',undefined,device.token)).status,204);
+  assert.equal((await req(path,'DELETE',undefined,device.token,publicAppOrigin)).status,204);
   assert.equal(await store.loadSubscription(device.id),null);
   assert.deepEqual(await store.claim(now),[]);
  }finally{await pool?.end();await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await admin.end()}
