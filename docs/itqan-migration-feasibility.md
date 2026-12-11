@@ -59,3 +59,6 @@ Optional API key via ITQAN_API_KEY environment variable, only when required. Pro
 | tafseer-muyassar | text | 1.1.0 | open | candidate, separate scope |
 
 No package in the returned list was explicitly named QCF4 or a colored word-glyph font. The 1441 printing asset does not establish availability of dynamic line/word data. Unicode fonts cannot be assumed compatible with PUA word-glyph layout. Open access is not proof of redistribution rights. Resolve manifests and inspect metadata before any download. Official resolver: https://docs.cms.itqan.dev/docs/reference/api/apps-package-manager-api-public-packages-resolve-package-single/ .
+
+## Candidate resolution — 2026-12-11
+[Run 48774953977](https://github.com/abdulrahmengazel/rihla/actions/runs/48774953977) resolved four candidate package envelopes: the 1441 printing mushaf, both Hafs Unicode fonts and Tafseer Muyassar. Each returned Arabic metadata and King Fahd Glorious Qur'an Printing Complex as publisher. Tajweed Muyassar returned HTTP 400 validation_error even with language=ar and no version. Do not assume it is downloadable or compatible. The resolver initially omitted structure and resolved_version from its safe projection; commit 9861835 corrects this and checks identity, exact version, language and withdrawal. No assets downloaded, no license or content validation yet.
