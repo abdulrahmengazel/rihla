@@ -89,3 +89,39 @@ test('private preview rejects missing password and never serves assets without a
   assert.match(await (await get('/__preview/login')).text(),/كلمة مرور المعاينة/);
  }finally{await rm(directory,{recursive:true,force:true})}
 });
+
+test('public Pages API bypasses only preview session, keeps token auth and exact CORS',async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createDeviceApi}=await import('../device-api.mjs');
+ const directory=await mkdtemp(join(tmpdir(),'rihla-public-push-'));
+ const origin='https://preview.example.invalid',publicAppOrigin='https://abdulrahmengazel.github.io',password='test-only-password-with-32-characters';
+ const validToken='a'.repeat(43),device='b'.repeat(32);
+ let enrolled=0,replaced=0,revoked=0;
+ const registry={
+  enroll:async(token,subscription,consent)=>{if(token!==validToken||consent!==true)throw Object.assign(Error('Invalid enrollment'),{status:401});enrolled++;return {id:device,token:validToken,expires:Date.now()+1000}},
+  replace:async(id,token)=>{assert.equal(id,device);if(token!==validToken)throw Object.assign(Error('Unauthorized device'),{status:401});replaced++;return {expires:Date.now()+1000}},
+  revoke:async(id,token)=>{assert.equal(id,device);assert.equal(token,validToken);revoked++}
+ };
+ let svc;
+ try{
+  await writeFile(join(directory,'index.html'),'<h1>Private app</h1>');
+  await writeFile(join(directory,'sw.js'),'// private worker');
+  svc=createHerokuService({settings:{enabled:true,cron:false,port:8787,publicAppOrigin,preview:{origin,password,directory},config:{origin,publicAppOrigin}},host:'127.0.0.1',runtimeFactory:()=>({pool:{query:async()=>{},end:async()=>{}},api:createDeviceApi({registry,appOrigin:origin,publicAppOrigin,publicKey:'test-key'})})});
+  const {port}=await svc.start(0),base='http://127.0.0.1:'+port,path='/v1/reminders/devices/'+device;
+  const req=(path,method='GET',from=publicAppOrigin,body,token)=>fetch(base+path,{method,headers:{origin:from,...(body===undefined?{}:{'content-type':'application/json'}),...(token?{authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const config=await req('/v1/reminders/config');
+  assert.equal(config.status,200);assert.equal(config.headers.get('access-control-allow-origin'),publicAppOrigin);assert.equal(config.headers.get('access-control-allow-credentials'),null);
+  assert.equal((await req('/v1/reminders/config','OPTIONS')).status,204);
+  assert.equal((await req('/sw.js')).status,401);
+  assert.equal((await req('/v1/reminders/config','GET',origin)).status,401);
+  assert.equal((await req('/v1/reminders/config','GET','https://other.invalid')).status,401);
+  assert.equal((await req('/v1/reminders/devices','POST',publicAppOrigin,{consent:true})).status,401);
+  assert.equal((await req('/v1/reminders/devices','POST',publicAppOrigin,{consent:true,enrollmentToken:validToken})).status,201);
+  assert.equal((await req(path,'PUT',publicAppOrigin,{events:[]})).status,401);
+  assert.equal((await req(path,'PUT',publicAppOrigin,{events:[]},validToken)).status,200);
+  assert.equal((await req(path,'DELETE',publicAppOrigin,undefined,validToken)).status,204);
+  assert.deepEqual([enrolled,replaced,revoked],[1,1,1]);
+ }finally{await svc?.stop();await rm(directory,{recursive:true,force:true})}
+});
