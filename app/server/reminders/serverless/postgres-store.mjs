@@ -48,7 +48,7 @@ export function createPostgresStore(pool,{allowedOrigins,clock=Date.now}){
     const {rows:[count]}=await c.query('SELECT count(*)::int AS devices FROM rihla_push_devices WHERE expires>$1',[now]);
     if(count.devices>=maxDevices)throw fail(429,'Enrollment capacity reached');
     await c.query('DELETE FROM rihla_push_devices WHERE endpoint_hash=$1 AND expires<=$2',[digest(sub.endpoint),now]);
-    await c.query('INSERT INTO rihla_push_devices(id,token_hash,endpoint_hash,subscription,expires) VALUES($1,$2,$3,$4::jsonb,$5)',[deviceId,digest(secret),digest(sub.endpoint),JSON.stringify(sub),now+MAX_HORIZON]);
+    await c.query('INSERT INTO rihla_push_devices(id,token_hash,endpoint_hash,subscription,expires,self_enrolled) VALUES($1,$2,$3,$4::jsonb,$5,true)',[deviceId,digest(secret),digest(sub.endpoint),JSON.stringify(sub),now+MAX_HORIZON]);
     await c.query('UPDATE rihla_push_challenges SET used=true WHERE id=$1',[id]);
     return {id:deviceId,token:secret,expires:now+MAX_HORIZON};
    });
@@ -114,13 +114,32 @@ export function createPostgresStore(pool,{allowedOrigins,clock=Date.now}){
  }
  async function claim(now,limit=8){
   if(!Number.isSafeInteger(now)||!Number.isInteger(limit)||limit<1||limit>8)throw Error('Invalid claim');
-  const {rows}=await pool.query(`WITH due AS (
+  return tx(async c=>{
+   // Preserve the existing invitation-based queue. For self-enrolled devices,
+   // take the device lock first (same order as replace/revoke) and only one
+   // event per two minutes. The budget survives process restarts.
+   const {rows:legacy}=await c.query(`WITH due AS (
     SELECT e.device,e.id FROM rihla_push_events e JOIN rihla_push_devices d ON d.id=e.device
-    WHERE e.status='pending' AND e.at<=$1 AND e.at>=$2 AND e.expires>$1 AND d.expires>$1
+    WHERE NOT d.self_enrolled AND e.status='pending' AND e.at<=$1 AND e.at>=$2 AND e.expires>$1 AND d.expires>$1
     ORDER BY e.at,e.device,e.id LIMIT $3 FOR UPDATE OF e SKIP LOCKED
    ) UPDATE rihla_push_events e SET status='claimed' FROM due
    WHERE e.device=due.device AND e.id=due.id RETURNING e.device,e.payload AS event`,[now,now-MAX_LATENESS,limit]);
-  return rows;
+   if(legacy.length===limit)return legacy;
+   const {rows:due}=await c.query(`SELECT d.id AS device,e.id
+    FROM rihla_push_devices d JOIN LATERAL (
+     SELECT id,at FROM rihla_push_events WHERE device=d.id AND status='pending'
+      AND at<=$1 AND at>=$2 AND expires>$1 ORDER BY at,id LIMIT 1
+    ) e ON true
+    WHERE d.self_enrolled AND d.expires>$1 AND (d.last_claim IS NULL OR d.last_claim<=$2)
+    ORDER BY e.at,d.id LIMIT $3 FOR UPDATE OF d SKIP LOCKED`,[now,now-MAX_LATENESS,limit-legacy.length]);
+   if(!due.length)return legacy;
+   const {rows}=await c.query(`UPDATE rihla_push_events e SET status='claimed'
+    FROM jsonb_to_recordset($1::jsonb) AS due(device text,id text)
+    WHERE e.device=due.device AND e.id=due.id AND e.status='pending'
+    RETURNING e.device,e.payload AS event`,[JSON.stringify(due)]);
+   if(rows.length)await c.query('UPDATE rihla_push_devices SET last_claim=$1 WHERE id=ANY($2::text[])',[now,rows.map(r=>r.device)]);
+   return [...legacy,...rows];
+  });
  }
  async function isClaimed(device,id,now){
   const {rowCount}=await pool.query(`SELECT 1 FROM rihla_push_events e JOIN rihla_push_devices d ON d.id=e.device
