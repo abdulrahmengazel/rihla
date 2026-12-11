@@ -1,7 +1,7 @@
 name: W2 foundations quality
 on:
   push:
-    branches: [engineering/w2-foundations, engineering/w3-migration, engineering/w4-ux]
+    branches: [engineering/w2-foundations, engineering/w3-migration, engineering/w4-ux, engineering/public-push]
     paths:
       - 'app/**'
       - '.github/workflows/**'
@@ -81,7 +81,7 @@ jobs:
         run: npx playwright test --config=playwright.p0.config.ts --reporter=line
 
   w3-experience:
-    if: github.ref == 'refs/heads/engineering/w3-migration' || github.ref == 'refs/heads/engineering/w4-ux'
+    if: github.ref == 'refs/heads/engineering/w3-migration' || github.ref == 'refs/heads/engineering/w4-ux' || github.ref == 'refs/heads/engineering/public-push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -105,7 +105,7 @@ jobs:
             app/playwright-report-w3/
           retention-days: 14
   reminder-service:
-    if: github.ref == 'refs/heads/engineering/w4-ux'
+    if: github.ref == 'refs/heads/engineering/w4-ux' || github.ref == 'refs/heads/engineering/public-push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -128,7 +128,7 @@ jobs:
           path: app/server/reminders/package-lock.json
           retention-days: 14
   reminder-serverless:
-    if: github.ref == 'refs/heads/engineering/w4-ux'
+    if: github.ref == 'refs/heads/engineering/w4-ux' || github.ref == 'refs/heads/engineering/public-push'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     services:
@@ -173,7 +173,7 @@ jobs:
           retention-days: 14
 
   heroku-preview:
-    if: github.ref == 'refs/heads/engineering/w4-ux'
+    if: github.ref == 'refs/heads/engineering/w4-ux' || github.ref == 'refs/heads/engineering/public-push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
