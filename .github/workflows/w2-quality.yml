@@ -171,3 +171,34 @@ jobs:
           name: reminder-serverless-dependency-lock
           path: app/server/reminders/serverless/package-lock.json
           retention-days: 14
+
+  heroku-preview:
+    if: github.ref == 'refs/heads/engineering/w4-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build integrated Heroku preview
+        run: docker build -f Dockerfile.preview -t rihla-preview-ci .
+      - name: Verify password protection and compiled PWA
+        run: |
+          origin=https://preview.example.invalid
+          password=ci-only-random-looking-password-123456789
+          docker run -d --name rihla-preview-ci -e PORT=8787 -e RIHLA_PREVIEW_ENABLED=true -e RIHLA_PUSH_APP_ORIGIN="$origin" -e RIHLA_PREVIEW_PASSWORD="$password" -p 127.0.0.1:18788:8787 rihla-preview-ci
+          trap 'docker logs rihla-preview-ci 2>&1 || true; docker rm -f rihla-preview-ci >/dev/null 2>&1 || true' EXIT
+          base=http://127.0.0.1:18788
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 "$base/healthz"
+          curl -fsS "$base/" | grep -q 'كلمة مرور المعاينة'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/sw.js")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/v1/reminders/config")" = 401
+          curl -fsS -D /tmp/rihla-preview-headers -o /dev/null -H "Origin: $origin" --data-urlencode "password=$password" "$base/__preview/login"
+          cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\);.*/\1/p' /tmp/rihla-preview-headers)
+          test -n "$cookie"
+          curl -fsS -H "Cookie: $cookie" "$base/" | grep -q 'id="root"'
+          curl -fsS -H "Cookie: $cookie" "$base/sw.js" -o /tmp/rihla-preview-worker.js
+          grep -q 'rihla-v4-shell-' /tmp/rihla-preview-worker.js
+          curl -fsS -H "Cookie: $cookie" "$base/manifest.webmanifest" >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" "$base/v1/reminders/config")" = 503
