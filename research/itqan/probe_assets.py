@@ -17,7 +17,7 @@ KEYS = {"slug", "name", "version", "language", "category", "license", "licence",
         "license_name", "publisher", "publisher_name", "access", "is_open_access",
         "files", "path", "filename", "file_name", "size", "size_bytes", "sha256",
         "format", "mime_type", "content_type", "checksum", "assets", "package",
-        "resolved", "rendition", "asset", "file_count"}
+        "resolved", "rendition", "asset", "file_count", "result", "versions", "license_type", "license_text", "description", "file_type", "extension", "file_size", "total_size", "format_name", "download_size", "file_hash"}
 def project(value, depth=0):
     if depth > 6:
         return None
@@ -32,7 +32,7 @@ def project(value, depth=0):
 def main():
     failed = 0
     for slug, version in ASSETS.items():
-        query = {"language": "ar", "version": version} if version else {}
+        query = {"language": "ar", **({"version": version} if version else {})}
         url = BASE + slug + "/"
         if query:
             url += "?" + urlencode(query)
@@ -45,12 +45,24 @@ def main():
             data = json.loads(raw)
             if not isinstance(data, dict):
                 raise ValueError("unexpected response")
+            result = data.get("result")
+            if not isinstance(result, dict) or not result:
+                raise ValueError("empty or invalid result envelope")
             print(json.dumps({"slug": slug, "status": "ok",
-                              "fields": sorted(data), "metadata": project(data)}, ensure_ascii=False))
+                              "fields": sorted(result), "metadata": project(result)}, ensure_ascii=False))
         except (HTTPError, URLError, ValueError, OSError) as exc:
             failed += 1
+            error_name = None
+            if isinstance(exc, HTTPError):
+                try:
+                    err = json.loads(exc.read(16384))
+                    name = err.get("error_name")
+                    if isinstance(name, str) and name.replace("_", "").isalnum():
+                        error_name = name[:100]
+                except (ValueError, OSError, AttributeError):
+                    pass
             print(json.dumps({"slug": slug, "status": "failed", "error": type(exc).__name__,
-                              "http_status": exc.code if isinstance(exc, HTTPError) else None}))
+                              "error_name": error_name, "http_status": exc.code if isinstance(exc, HTTPError) else None}))
     return int(bool(failed))
 if __name__ == "__main__":
     raise SystemExit(main())
