@@ -92,3 +92,17 @@ jobs:
       - name: Remove staged assets
         if: always()
         run: rm -rf "$RUNNER_TEMP/itqan_layout_assets"
+
+  audio-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install inspection dependency
+        run: python3 -m pip install --disable-pip-version-check fonttools==4.55.3
+      - name: Audio metadata helper assertions
+        run: python3 research/itqan/inspect_audio.py --self-test
+      - name: Audit approved recitation manifests (no audio downloads)
+        run: python3 research/itqan/inspect_audio.py
