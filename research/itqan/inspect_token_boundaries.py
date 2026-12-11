@@ -32,6 +32,10 @@ def boundaries(text):
             "token_lengths":[len(t) for t in text.split()],
             "final_token_codepoints":[cp(c) for c in text.split()[-1]]}
 
+def search_key(value):
+    # Derived search index only. Never use this to rewrite display Quran text.
+    return " ".join(value.replace("\u200e","").split())
+
 def main():
     root=pathlib.Path(sys.argv[1])
     a,b=[read_records(root,i,slug) for i,slug in enumerate(DATA)]
@@ -51,6 +55,13 @@ def main():
             "page":integer(b[k]["page"]),"uthmanic":boundaries(a[k]["aya_text"]),
             "smart":boundaries(smart),"observed_suffix_matches":suffix_matches,
             "imlaey_equal":a[k]["aya_text_emlaey"]==b[k]["aya_text_emlaey"]}))
+    raw_differences = [k for k in a if a[k]["aya_text_emlaey"] != b[k]["aya_text_emlaey"]]
+    normalized_differences = [k for k in a if search_key(a[k]["aya_text_emlaey"]) != search_key(b[k]["aya_text_emlaey"])]
+    print(json.dumps({"type":"search_index_parity","compared":len(a),"raw_differences":len(raw_differences),
+        "derived_key_differences":len(normalized_differences),
+        "source_text_modified":False,"remaining_keys":[f"{k[0]}:{k[1]}" for k in normalized_differences[:20]]}))
+    if set(raw_differences) != SEARCH_REVIEW or normalized_differences:
+        raise ValueError("unexpected search discrepancy")
     for k in sorted(SEARCH_REVIEW):
         x,y=a[k]["aya_text_emlaey"],b[k]["aya_text_emlaey"]
         # Record differing codepoint spans, not replacement text or a correction.
