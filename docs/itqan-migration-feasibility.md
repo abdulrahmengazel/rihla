@@ -5,7 +5,12 @@ Scope: research only, based on engineering/w4-ux; no main merge, deployment, pro
 ## Status
 - ITQ-01: complete for public catalog discovery (run 48774263934; 34 packages, 39 reciters, 77 recitations). Asset content inspection is separate.
 - ITQ-02: partial — access and license procedure identified; no asset-specific rights confirmed.
-- ITQ-03 through ITQ-05 and ITQ-07 through ITQ-09: pending. ITQ-06: catalog verified; teacher replacement blocked.
+- ITQ-03: paired fonts/data integrity and shaping passed; data redistribution rights pending.
+- ITQ-04: verse/page parity and layout structure passed; exact word identity and visual fidelity pending.
+- ITQ-05: colored tajweed deferred by user; monochrome signs, headings, Basmala and visual validation remain required.
+- ITQ-06: catalog verified; teacher replacement blocked (retain existing provider).
+- ITQ-07/08: Flutter host flow probe passed, offline/Android and exact layout tests pending.
+- ITQ-09: production approval pending.
 
 ## Baseline
 - Legacy QCF4 experimental adapter: app/src/quran/mushaf-repository.ts, mushaf-fonts.ts, mushaf-source.ts. 47 Hafs font groups and separate Basmala font; WOFF2, private-use glyph mapping; first two pages 8 lines, other pages 15.
@@ -23,7 +28,7 @@ Public reads are documented as accessible without a key; access approval may be 
 ## Gates
 ITQ-03: download only approved assets into isolated workspace, hash and compare font cmap, color tables and matched glyph IDs/layout.
 ITQ-04: compare all 604 pages, canonical 6236 verse ends, word identities and lines with authorized baseline; explicitly record discrepancies.
-ITQ-05: compare tajweed on/off, Basmala, surah headings, waqf, sajda and quarter signs; visual review, Chromium/WebKit and Flutter Android.
+ITQ-05: monochrome reader first; validate Basmala, surah headings, waqf, sajda and quarter signs, visual review and Flutter Android. Colored tajweed and its assets deferred by user on 2026-12-11; do not block monochrome research on them. Existing production tajweed remains untouched.
 ITQ-06: identify exact Minshawy teacher recording (not merely reciter name); check riwayah, coverage, segment boundaries, teacher/children repetition, seeking, playback continuity and permissions.
 ITQ-07: offline and performance, app bundle/cache size, startup, memory, audio download rights, failure/rollback.
 ITQ-08: separate Flutter prototype after assets pass gates. Provider adapters behind repository, no direct secrets or new dependencies in production.
@@ -104,3 +109,10 @@ Added staging script f99d4e6 for exact hash-pinned public pairs in ephemeral run
 ## Flutter flow success and exact line-layout discovery — 2026-12-11
 [Job 149962407532](https://github.com/abdulrahmengazel/rihla/actions/runs/48779067554/job/149962407532) passed 2/2 engine tests covering 3624 layouts. Uthmanic line ranges at widths 320/390/600: 5–23, 4–19, 3–12 (total 10798/8823/5742); Smart 5–22, 4–18, 3–12 (total 10637/8690/5665). Flow is not exact printed layout. No Android device or visual fidelity proof.
 ITQAN UQSAD research repository documents QPC V4 Tajweed 15-line SQLite layout, with word ID ranges per line. https://github.com/Itqan-community/Unified-Quranic-Syntax-Adapted-Database . Upstream QUL resource identifies 1441H layout but states license unconfirmed, V4 Tajweed fonts disabled during proofreading, and download requires free account: https://qul.tarteel.ai/resources/mushaf-layout/kfgqpc-v4-layout-1441h-print . UQSAD is candidate for research only, not production-approved or known compatible with font JSON. Added inspect_layout.py (6a68b37) and independent CI job (539e980): discover commit and candidate paths using public GitHub API; inspect bounded single database read-only, hash, pages, unique line slots, line types and word ranges; no raw assets logged or committed. Need establish word ID to exact publisher text mapping and compare line-level identity against authorized references. Do not split verse text by approximate line widths or use mismatched PUA glyphs. Status: layout probe pending verification; no production changes.
+
+## Scope decision and adoption gates — 2026-12-11
+User approved deferring unavailable colored tajweed fonts. Plain Uthmanic reader is the research priority. Tajweed asset resolution is explicitly deferred by default (a1ac52f), with --include-tajweed available for future opt-in research. This is not a passed tajweed gate and must not be used to claim colored tajweed support. Preserve production colored reader and Minshawy Teacher source until separate migration approval.
+[Layout job 149965034226](https://github.com/abdulrahmengazel/rihla/actions/runs/48779824452/job/149965034226) passed structure: 604 pages, 9046 rows (8820 ayah, 114 surah_name, 112 basmallah), 83668 consecutive word slots, zero duplicate slots or invalid rows. Pinned UQSAD revision 83c1e3e6e399c888a19551f90a5bdee866e333cd, layout SHA-256 4b3fb1cbe8dff749ab0173c4b86cb40fe3c48dd072f41d3c7e715654a9f843cd. Layout file name includes tajweed, but it is line metadata only and does not require colored fonts. UQSAD documentation restricts stated purpose to research/education; distribution rights not established.
+Added diagnostic comparison 1b188e3 and CI 413022d. It compares exact whitespace token counts per page and implied verse line boundaries for the pinned paired datasets with the pinned layout, explicitly reports word identity and exact layout approval as false. Equal counts alone cannot prove matching word IDs. No text rewriting, no artifacts or raw content publication. If counts differ, investigate markers/token boundaries using an authorized word corpus instead of guessing. 
+
+Minimum plain-reader acceptance: (1) confirmed redistribution/caching rights and attribution for every bundled asset; (2) verified word identity and line layout against authoritative 1441 reference, or separately approved flow-reader mode clearly distinguished from printed page replica; (3) all pages render and signs/headings/Basmala verified, five search-text differences resolved or affected search mode withheld; (4) offline and actual Android tests, no silent fallback font or text mutation; (5) documented rollback and explicit owner approval prior to production. Color and alternative reciters are optional follow-on tasks; existing teacher recitation is not a blocker for the plain-reader pilot.
