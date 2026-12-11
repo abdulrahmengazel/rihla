@@ -15,7 +15,7 @@ List<Map<String, dynamic>> readVerses(String path) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   for (var candidate = 0; candidate < 2; candidate++) {
-    testWidgets('candidate $candidate: all 604 pages flow RTL at three widths', (tester) async {
+    test('candidate $candidate: all 604 pages flow RTL at three widths', () async {
       final root = Platform.environment['ITQAN_ASSET_DIR']!;
       final family = 'ItqanCandidate$candidate';
       final bytes = File('$root/candidate_$candidate.ttf').readAsBytesSync();
