@@ -49,7 +49,12 @@ export function createRuntime(config,{poolOptions={},clock=Date.now,transportLib
  pool.on('error',()=>console.error('Reminder database connection interrupted'));
  const store=createPostgresStore(pool,{...config,clock});
  const send=createWebPushTransport({webPush:transportLibrary,loadSubscription:store.loadSubscription,allowedOrigins:config.allowedOrigins,vapid:config.vapid});
- const api=createDeviceApi({registry:store,appOrigin:config.origin,publicAppOrigin:config.publicAppOrigin,publicKey:config.vapid.publicKey});
+ const selfEnrollment=config.selfEnrollment?{challenge:async body=>{
+  const {subscription,proof}=await store.issueChallenge(body.id,body.subscription,body.consent);
+  // Only validated provider endpoints are contacted; the proof is never returned over HTTP.
+  await transportLibrary.sendNotification(subscription,JSON.stringify({version:1,kind:'enrollment',id:body.id,proof}),{TTL:120,urgency:'high',vapidDetails:config.vapid,timeout:10000});
+ }}:undefined;
+ const api=createDeviceApi({registry:store,appOrigin:config.origin,publicAppOrigin:config.publicAppOrigin,publicKey:config.vapid.publicKey,selfEnrollment});
  return {pool,store,api,dispatch:()=>dispatchBatch(store,send,clock)};
 }
 let runtime;
