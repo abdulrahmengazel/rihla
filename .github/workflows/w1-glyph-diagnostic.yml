@@ -1,0 +1,113 @@
+name: W1 official glyph diagnostic
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - '.github/workflows/w1-glyph-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'fonttools[woff]==4.61.1'
+      - name: Inspect exact verified page 11 font and source code identity
+        env:
+          PUBLIC_BASE: ${{ vars.VITE_QF_API_BASE }}
+        run: |
+          python - <<'PY'
+          from fontTools.ttLib import TTFont
+          from fontTools.pens.boundsPen import BoundsPen
+          import hashlib, io, json, os, re, urllib.request, unicodedata
+          from pathlib import Path
+          def get(url,headers={}):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Rihla-W1-audit/1',**headers}),timeout=25) as r:
+                  return r.read()
+          rev=re.findall(r'"([a-f0-9]{40})"',Path('app/src/quran/mushaf-qf-font-hashes.ts').read_text())[10]
+          raw=get('https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff2/p11.woff2?rihla_rev='+rev)
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==rev
+          font=TTFont(io.BytesIO(raw))
+          cmap=font.getBestCmap()
+          glyphset=font.getGlyphSet()
+          print('font tables',list(font.keys()),'unitsPerEm',font['head'].unitsPerEm)
+          payload=json.loads(get(os.environ['PUBLIC_BASE'].rstrip('/')+'/api/mushaf/11',{'Origin':'https://abdulrahmengazel.github.io'}))
+          assert payload['mushaf']==19 and payload['page']==11
+          matches=[i for i,w in enumerate(payload['words']) if 0xfc84 in w['codes']]
+          print('source occurrences',matches)
+          assert matches
+          for i in matches:
+              for w in payload['words'][max(0,i-1):i+2]:
+                  print('source identity',w['key'],w['position'],w['line'],w['kind'],[hex(c) for c in w['codes']])
+          for cp in [0xfc84,*[ord(c) for c in unicodedata.normalize('NFKC',chr(0xfc84))]]:
+              print('code',hex(cp),unicodedata.name(chr(cp),'unknown'))
+              for t in font['cmap'].tables:
+                  print('cmap',t.platformID,t.platEncID,t.format,t.cmap.get(cp))
+              g=cmap.get(cp)
+              if g:
+                  pen=BoundsPen(glyphset)
+                  glyphset[g].draw(pen)
+                  print('glyph',g,'hmtx',font['hmtx'][g],'outline bounds',pen.bounds)
+                  print('cmap aliases',[hex(c) for c,name in cmap.items() if name==g])
+                  colr=font['COLR']
+                  print('COLR version',colr.version)
+                  if hasattr(colr,'table'):
+                      record=next((r for r in colr.table.BaseGlyphList.BaseGlyphPaintRecord if r.BaseGlyph==g),None)
+                      print('COLR paint',record.Paint.Format if record else None)
+                  else:
+                      print('COLR layers',[(l.name,l.colorID) for l in colr.ColorLayers.get(g,[])])
+                  for tag in ['GDEF','GPOS']:
+                      print(tag,'available',tag in font)
+                  print('glyph class',getattr(getattr(font['GDEF'].table,'GlyphClassDef',None),'classDefs',{}).get(g))
+          # Compare the exact provider-published WOFF with the already pinned WOFF2.
+          from fontTools.pens.recordingPen import RecordingPen
+          alt=get('https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/woff/p11.woff')
+          assert hashlib.sha256(alt).hexdigest()=='1c2f398fa02535cc293089087e36eb579591957282f084fd81c834040f01ac37'
+          altfont=TTFont(io.BytesIO(alt))
+          print('WOFF git blob',hashlib.sha1(b'blob '+str(len(alt)).encode()+b'\0'+alt).hexdigest())
+          assert font.getGlyphOrder()==altfont.getGlyphOrder(), 'glyph order mismatch'
+          assert font.getBestCmap()==altfont.getBestCmap(), 'cmap mismatch'
+          assert font['head'].unitsPerEm==altfont['head'].unitsPerEm
+          assert font['hmtx'].metrics==altfont['hmtx'].metrics, 'metrics mismatch'
+          altset=altfont.getGlyphSet()
+          differences=[]
+          for g in font.getGlyphOrder():
+              a,b=RecordingPen(),RecordingPen()
+              glyphset[g].draw(a)
+              altset[g].draw(b)
+              if a.value!=b.value: differences.append(g)
+          print('outline differences',differences[:20], 'count',len(differences))
+          # Report representation differences rather than approving a whole-page replacement.
+          from fontTools.pens.recordingPen import DecomposingRecordingPen
+          from fontTools.pens.boundsPen import BoundsPen
+          for g in differences:
+              a,b=DecomposingRecordingPen(glyphset),DecomposingRecordingPen(altset)
+              glyphset[g].draw(a);altset[g].draw(b)
+              print('decomposed outline',g,a.value==b.value,'first mismatch',next(((x,y) for x,y in zip(a.value,b.value) if x!=y),None))
+          target=cmap[0xfc84]
+          assert target==altfont.getBestCmap()[0xfc84]
+          assert font['hmtx'][target]==altfont['hmtx'][target]
+          assert font['COLR'].version==altfont['COLR'].version==0
+          layers=font['COLR'].ColorLayers[target]
+          alayers=altfont['COLR'].ColorLayers[target]
+          assert [(l.name,l.colorID) for l in layers]==[(l.name,l.colorID) for l in alayers]
+          for g in set([target]+[l.name for l in layers]):
+              a,b=DecomposingRecordingPen(glyphset),DecomposingRecordingPen(altset)
+              glyphset[g].draw(a);altset[g].draw(b)
+              assert a.value==b.value, 'target/layer outline mismatch '+g
+          assert font.getTableData('CPAL')==altfont.getTableData('CPAL'), 'palette mismatch'
+          print('W1_TARGET_EQUIVALENCE_PASS',target,'exact outline, metrics and color layers')
+          for tag in ['COLR','CPAL','GDEF','GPOS','GSUB','hhea','OS/2']:
+              assert (tag in font)==(tag in altfont), tag+' presence mismatch'
+              if tag in font:
+                  same=font.getTableData(tag)==altfont.getTableData(tag)
+                  print('table identity',tag,same)
+                  if tag in ['COLR','CPAL']: assert same, tag+' table mismatch'
+          print('W1_WHOLE_PAGE_OUTLINE_EQUAL',not differences)
+          PY

@@ -2,7 +2,7 @@ import {readQuranBookmarks,readReadingPosition} from '../quran-storage';
 import {tracks,trackFor} from './mushaf-audio-data';
 import {readMushafBookmarks,writeMushafBookmarks} from './mushaf-bookmarks';
 export const PAGE_KEY='rihla-mushaf-preview-page';
-const MIGRATION_KEY='rihla-mushaf-legacy-migrated-v1';
+export const MIGRATION_KEY='rihla-mushaf-legacy-migrated-v1';
 // Copy old data once; preserve original keys for backup and rollback.
 export function migrateLegacyReaderData(storage:Storage){
  if(storage.getItem(MIGRATION_KEY)==='1')return;

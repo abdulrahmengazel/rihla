@@ -1,0 +1,49 @@
+name: W1 local release rollback rehearsal
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths: ['.github/workflows/w1-rollback.yml','app/qa/w1-release-rollback.audit.mjs','app/playwright.rollback.config.ts','app/scripts/w1-release-switch-server.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: d1edcf70a2fa2846f55857113de494be3397cbf0
+          path: previous-release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build previous release
+        working-directory: previous-release/app
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Build W1 candidate
+        working-directory: app
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+        run: npm ci --no-audit --no-fund && npm run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - name: Rehearse upgrade and rollback at /rihla/ on a local origin
+        working-directory: app
+        env:
+          RIHLA_PREVIOUS_DIST: ${{ github.workspace }}/previous-release/app/dist
+          RIHLA_CANDIDATE_DIST: ${{ github.workspace }}/app/dist
+        run: npx playwright test --config=playwright.rollback.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-rollback-evidence
+          path: |
+            app/playwright-report
+            app/test-results
+          retention-days: 7
+          if-no-files-found: warn

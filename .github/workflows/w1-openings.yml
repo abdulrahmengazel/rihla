@@ -1,0 +1,30 @@
+name: W1 chapter openings audit
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - '.github/workflows/w1-openings.yml'
+      - 'app/qa/w1-chapter-openings.audit.mjs'
+      - 'app/playwright.openings.config.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  openings:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --config=playwright.openings.config.ts --project=chromium-mobile --project=webkit-mobile --max-failures=1

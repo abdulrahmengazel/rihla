@@ -1,0 +1,41 @@
+name: W1 D0 interface evidence
+on:
+  push:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - '.github/workflows/w1-d0-baseline.yml'
+      - 'app/qa/w1-design-baseline.audit.mjs'
+      - 'app/playwright.d0.config.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    if: github.ref == 'refs/heads/engineering/w1-stabilization'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/w1-axe" --no-save --ignore-scripts --no-audit --no-fund axe-core@4.10.3
+      - run: npm run build
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Record interface and accessibility baseline
+        run: RIHLA_AXE_PATH="$RUNNER_TEMP/w1-axe/node_modules/axe-core/axe.min.js" npx playwright test --config=playwright.d0.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w1-d0-evidence
+          path: |
+            app/playwright-report
+            app/test-results
+          if-no-files-found: warn
+          retention-days: 7

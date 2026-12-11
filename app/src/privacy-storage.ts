@@ -11,6 +11,9 @@ export async function removeRihlaMushafCaches(cacheStorage:CacheStorage):Promise
 }
 
 export async function eraseRihlaBrowserData():Promise<void>{
+ const {hasPushDevice,disableBackgroundPush,clearPushGate}=await import('./push-client');
+ if(hasPushDevice()){try{await disableBackgroundPush()}catch{await clearPushGate();window.alert('تعذر تأكيد حذف الاشتراك من الخادم. ستُحذف البيانات المحلية، وتنتهي صلاحية الاشتراك خلال سبعة أيام كحد أقصى.')}}
+ else await clearPushGate();
  if('caches' in window)await removeRihlaMushafCaches(window.caches);
  removeRihlaLocalData(window.localStorage);
  removeRihlaLocalData(window.sessionStorage);

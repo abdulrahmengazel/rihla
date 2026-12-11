@@ -1,0 +1,71 @@
+/* D1 candidate only. Legacy role aliases are scoped to the isolated preview. */
+body { margin: 0; }
+.d1-preview .rds {
+  --primary: #204d3a;
+  --on-primary: #ffffff;
+  --container: #c9ddc8;
+  --on-container: #153322;
+  --surface: #f5f6ef;
+  --panel: #e7ede4;
+  --ink: #19271f;
+  --outline: #607267;
+  --secondary: #d8e8d9;
+  --on-secondary: #204d3a;
+  --error: #a51d24;
+  --accent: #397b56;
+  --on-accent: #ffffff;
+  --gold: #c4ab74;
+  --on-gold: #30260f;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space: var(--space-4);
+  --radius-small: 12px;
+  --radius: 28px;
+  --radius-large: 36px;
+  --radius-full: 999px;
+  --touch: 48px;
+  --motion: 180ms;
+  --elevation-1: 0 1px 3px #0000001a;
+  --elevation-2: 0 4px 12px #00000026;
+  min-height: 100dvh;
+  padding: var(--space-4);
+}
+.d1-preview .rds[data-theme="dark"] {
+  --primary: #a6d8b5;
+  --on-primary: #103625;
+  --container: #234b37;
+  --on-container: #e0f2de;
+  --surface: #121a15;
+  --panel: #202d25;
+  --ink: #e1ece1;
+  --outline: #95a69a;
+  --secondary: #324b3d;
+  --on-secondary: #d8ebda;
+  --error: #ffb4ab;
+  --accent: #8bc9a0;
+  --on-accent: #153322;
+}
+.d1-content { max-width: 900px; margin-inline: auto; }
+.d1-toolbar, .d1-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.d1-toolbar { justify-content: space-between; }
+.d1-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.d1-grid > * { min-width: 0; }
+.d1-palette { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr)); }
+.d1-swatch { display: grid; align-content: center; gap: var(--space-1); padding: var(--space-3); min-height: 80px; border-radius: var(--radius-small); overflow-wrap: anywhere; }
+.d1-preview .rds-field small { color: var(--error); }
+.d1-preview .rds-field input { min-width: 0; width: 100%; }
+.d1-preview .rds-button, .d1-preview .rds-icon-button { min-height: var(--touch); min-width: var(--touch); }
+.d1-preview .rds-card[data-variant="hero"] { border-start-start-radius: var(--radius-large); }
+.d1-preview .rds-card[data-variant="filled"] { box-shadow: var(--elevation-1); }
+.d1-preview .rds-button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+.d1-number { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .d1-preview .rds { --motion: 0ms; }
+}
+
+/* Full-screen shell must not inherit the catalog's outer preview padding. */
+.d1-preview .rds:has(> .rds-shell) { padding: 0; }

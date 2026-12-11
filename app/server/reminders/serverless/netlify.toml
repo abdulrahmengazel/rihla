@@ -1,0 +1,24 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+# Selected only by the NEW test site via its package directory.
+# Leave the root netlify.toml for the existing Quran site unchanged.
+[build]
+  base = "app"
+  command = "npm ci --ignore-scripts --no-audit --no-fund && npm --prefix server/reminders/serverless ci --ignore-scripts --no-audit --no-fund && npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "server/reminders/serverless/functions"
+  node_bundler = "esbuild"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -5,6 +5,10 @@ import {qfEndpoint} from './mushaf-public-config';
 import {QF_OFFICIAL_FONT_HASHES} from './mushaf-qf-font-hashes';
 const fontBase='https://verses.quran.foundation/fonts/quran/';
 const names='rihla-qf-surah-names',unicode='rihla-qf-uthmanic';
+// Page 11: WebKit drops the official WOFF2 glyph U+FC84. The provider's WOFF
+// has identical target outline, metrics and color layers (audit 47274018562).
+// Other outlines differ, so restrict the alternate font to this exact source identity.
+const page11Alternate={family:'rihla-qf-color-11-verified-woff',url:fontBase+'hafs/v4/colrv1/woff/p11.woff',hash:'870a22d90ce653b7d42064a5ae99fbbaa82405f8'} as const;
 const isRecord=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const int=(x:unknown,a:number,b:number):x is number=>typeof x==='number'&&Number.isInteger(x)&&x>=a&&x<=b;
 const allowed=(c:unknown):c is number=>int(c,0xe000,0xf8ff)||int(c,0xfb50,0xfdff)||int(c,0xfe70,0xfeff);
@@ -26,7 +30,7 @@ function buildOfficialLines(n:number,payload:unknown,primary?:MushafPage):Colore
   if(end){ends.push(w.key);if(w.codes.length)invalid('Invalid end marker')}
   else if(!w.codes.length||w.codes.length>32||!w.codes.every(allowed))invalid('Invalid code');
   const char=end?w.text:String.fromCodePoint(...w.codes as number[]);
-  const g:ColoredGlyph={code:char.codePointAt(0)!,char,font:end?unicode:family,text:w.text,type:end?'end':'word',verse_key:w.key,position:w.position,sourceIds:[id],colored:!end};
+  const g:ColoredGlyph={code:char.codePointAt(0)!,char,font:end?unicode:n===11&&w.key==='2:73'&&w.position===10&&w.line===7&&char==='\uFC84'?page11Alternate.family:family,text:w.text,type:end?'end':'word',verse_key:w.key,position:w.position,sourceIds:[id],colored:!end};
   const line=groups.get(w.line)??[];line.push(g);groups.set(w.line,line);
  }
  if(primary){
@@ -104,6 +108,7 @@ function fetchOfficialFonts(n:number,signal?:AbortSignal):Promise<FontFace[]>{
  return Promise.all([
   officialColorFont(n,signal),
   font(unicode,fontBase+'hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2',signal),
-  font(names,fontBase+'surah-names/v1/sura_names.woff2',signal)
+  font(names,fontBase+'surah-names/v1/sura_names.woff2',signal),
+  ...(n===11?[font(page11Alternate.family,page11Alternate.url+'?rihla_rev='+page11Alternate.hash,signal,page11Alternate.hash)]:[])
  ]);
 }

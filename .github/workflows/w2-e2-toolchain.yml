@@ -1,0 +1,70 @@
+name: W2 E2 toolchain candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/engineering/w2-foundations'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve Vitest and coverage independently (E2.3/E2.4)
+        run: |
+          node --version && npm --version
+          npm pkg set 'devDependencies.vitest=5.1.1' 'devDependencies.@vitest/coverage-v8=5.1.1'
+          npm pkg set 'scripts.test:unit=vitest run' 'scripts.test:coverage=vitest run --coverage'
+          npm view vitest@5.1.1 peerDependencies engines --json
+          npm view @vitest/coverage-v8@5.1.1 peerDependencies engines --json
+          # npm 10 Arborist failed during peer dependency resolution (edgesOut).
+          # Use an explicitly logged npm 11 release only for lockfile generation.
+          resolver=11.21.3
+          echo "Lockfile resolver: npm@$resolver"
+          npx --yes --package="npm@$resolver" npm --version
+          npx --yes --package="npm@$resolver" npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          # Verify the generated lockfile using the unchanged CI npm version.
+          npm ci --no-audit --no-fund
+          npm ls --depth=0
+      - name: Verify scoped formatting
+        run: npm run format:check
+      - name: Enforce scoped lint
+        run: npm run lint
+      - name: Preserve existing quality checks
+        run: |
+          node --test qa/*.test.mjs
+          npm run test:unit
+          npm run test:coverage
+          node -e 'console.log(JSON.stringify(require("./coverage/coverage-summary.json").total))'
+          npm run build
+          npm audit --audit-level=low
+      - name: Retain reproducible Vitest candidate files and coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: w2-e2-vitest-candidate
+          path: |
+            app/package.json
+            app/package-lock.json
+            app/src/shared/
+            app/unit/
+            app/eslint.config.mjs
+            app/vitest.config.ts
+            app/coverage/
+          retention-days: 7
+      - name: Record generated manifests
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          for(const file of ['package.json','package-lock.json','coverage/coverage-summary.json']){
+            const bytes=readFileSync(file),data=bytes.toString('utf8');
+            console.log('W2_FILE '+JSON.stringify({file,sha256:createHash('sha256').update(bytes).digest('hex'),chunks:Math.ceil(data.length/6000)}));
+            for(let i=0;i<data.length;i+=6000)console.log('W2_CHUNK '+JSON.stringify({file,index:i/6000,data:data.slice(i,i+6000)}));
+          }
+          JS

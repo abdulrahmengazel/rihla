@@ -1,0 +1,51 @@
+.rihla-worship { min-width: 0; }
+.rihla-worship-nav > button { flex: 1 1 0; padding-inline: 8px; }
+.rihla-prayer-overview, .rihla-dua-filters, .rihla-dua-results {
+  display: grid;
+  gap: var(--space);
+  grid-template-columns: minmax(0, 1fr);
+}
+.rihla-worship-field { display: grid; gap: 8px; min-width: 0; }
+.rihla-worship-field select {
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.rihla-dhikr-detail { min-width: 0; }
+.rihla-dhikr-detail > .rds-stack > .rds-row > button { flex: 1 1 0; padding-inline: 12px; }
+.rihla-dhikr-detail .rds-counter > .rds-row { width: 100%; justify-content: center; }
+.rihla-dhikr-detail .rds-counter > .rds-row > button {
+  min-width: 72px;
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .rihla-worship .rds-template-toolbar > h2 { flex-basis: 100%; }
+}
+@media (min-width: 768px) {
+  .rihla-prayer-overview:has(> :nth-child(2)), .rihla-dua-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.rihla-dua-results { max-width: 760px; width: 100%; margin-inline: auto; }
+
+.rihla-dhikr-library,.rihla-dhikr-detail{width:100%;max-width:760px;margin-inline:auto}
+.rihla-dhikr-filter>button{flex:1;min-height:48px}
+.rihla-dhikr-detail h2[tabindex="-1"]{margin:0;scroll-margin-top:16px;outline-offset:4px}
+.rihla-dhikr-detail .rds-counter-main{min-width:88px;min-height:88px;touch-action:manipulation;font-variant-numeric:tabular-nums}
+
+/* Keep the back action on the same visual row as the category heading. */
+.rihla-worship .rds-template-focused:has(>.rihla-dhikr-detail){position:relative}
+.rihla-worship .rds-template-focused:has(>.rihla-dhikr-detail)>.rds-icon-button{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:1}
+.rihla-dhikr-detail h2[tabindex="-1"]{min-height:48px;padding-inline-end:56px;display:flex;align-items:center}
+.rihla-dhikr-detail>.rds-stack{gap:10px}
+.rihla-dhikr-detail .rds-counter{gap:12px}
+.rihla-dhikr-detail .rds-counter h2{margin:0;line-height:1.65;font-size:clamp(20px,4.5vw,26px)}
+.rihla-dhikr-detail .rds-counter-main{width:clamp(136px,42vw,180px)}
+.rihla-worship .rds-card:has(>.rds-dhikr-category-compact){padding:12px 16px}
+.rihla-worship .rds-grid:has(.rds-dhikr-category-compact){gap:8px}

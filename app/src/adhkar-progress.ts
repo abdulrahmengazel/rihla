@@ -12,7 +12,7 @@ export function habitProgress(counts:Record<string,number>,changedKey?:string){c
 export const dhikrStorageKey=storageKeys.dhikr;
 const validCountKeys=new Set([...Array.from({length:9},(_,i)=>String(i)),...categories.flatMap(c=>c.indices.map(i=>countKey(c.id,i)))]);
 export const validCounts=(v:unknown):v is Record<string,number>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,n])=>validCountKeys.has(k)&&typeof n==='number'&&Number.isFinite(n)&&n>=0);
-export function saveDhikrCounts(storage:Storage,date:string,counts:Record<string,number>){writeStored(storage,dhikrStorageKey(date),counts,validCounts,JSON.stringify)}
+export function saveDhikrCounts(storage:Storage,date:string,counts:Record<string,number>){writeStored(storage,dhikrStorageKey(date),counts,validCounts,JSON.stringify);if(typeof window!=='undefined'&&storage===window.localStorage)window.dispatchEvent(new Event('rihla-reminder-input-change'))}
 export function readDhikrCounts(storage:Storage,date:string):Record<string,number>{try{const raw=JSON.parse(storage.getItem(dhikrStorageKey(date))??storage.getItem('rihla-v3-dhikr-'+date)??'{}');if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};return Object.fromEntries(Object.entries(raw).filter((entry):entry is [string,number]=>validCounts(Object.fromEntries([entry]))))}catch{return {}}}
 export function summarizeDhikr(storage:Storage,dates:string[]){const total=categories.reduce((n,c)=>n+c.indices.length,0)*dates.length;let completed=0,istighfar=0;for(const date of dates){const counts=readDhikrCounts(storage,date);completed+=categories.reduce((n,c)=>n+completedCount(c,counts),0);istighfar+=counts['1']??0}return {completed,total,istighfar}}
 

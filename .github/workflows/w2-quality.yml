@@ -1,0 +1,204 @@
+name: W2 foundations quality
+on:
+  push:
+    branches: [engineering/w2-foundations, engineering/w3-migration, engineering/w4-ux]
+    paths:
+      - 'app/**'
+      - '.github/workflows/**'
+  pull_request:
+    branches: [engineering/w1-stabilization]
+    paths:
+      - 'app/**'
+      - '.github/workflows/w2-quality.yml'
+permissions:
+  contents: read
+concurrency:
+  group: w2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      - run: node --test qa/*.test.mjs
+      - run: npm run test:coverage
+      - name: Retain coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w2-unit-coverage
+          path: app/coverage/
+          if-no-files-found: warn
+          retention-days: 14
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Retain W3 visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w3-dashboard-visual-evidence
+          path: |
+            app/test-results/**/dashboard-*.png
+            app/test-results/**/daily-overview-*.png
+            app/test-results/**/worship-*.png
+            app/test-results/**/journey-*.png
+            app/test-results/**/settings-*.png
+            app/playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+      - run: npm audit --audit-level=low
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+        env:
+          VITE_QF_API_BASE: ${{ vars.VITE_QF_API_BASE }}
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e:live -- --trace=off
+      - name: Preserve official reader regression gate
+        env:
+          RIHLA_P0_METADATA_ONLY: '1'
+        run: npx playwright test --config=playwright.p0.config.ts --reporter=line
+
+  w3-experience:
+    if: github.ref == 'refs/heads/engineering/w3-migration' || github.ref == 'refs/heads/engineering/w4-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --config=playwright.w3.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: w3-cross-browser-experience
+          path: |
+            app/test-results-w3/
+            app/playwright-report-w3/
+          retention-days: 14
+  reminder-service:
+    if: github.ref == 'refs/heads/engineering/w4-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: app/server/reminders
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=low
+      - name: Verify installed Web Push library without network delivery
+        run: |
+          node --input-type=module -e "import webPush from 'web-push'; import assert from 'node:assert/strict'; const keys=webPush.generateVAPIDKeys(); assert.equal(Buffer.from(keys.publicKey,'base64url').length,65); assert.equal(Buffer.from(keys.privateKey,'base64url').length,32); assert.equal(typeof webPush.sendNotification,'function')"
+      - run: node --test ../../qa/push-*.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reminder-service-dependency-lock
+          path: app/server/reminders/package-lock.json
+          retention-days: 14
+  reminder-serverless:
+    if: github.ref == 'refs/heads/engineering/w4-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rihla_test
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: rihla_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rihla_test -d rihla_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: app/server/reminders/serverless
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=low
+      - run: npm test
+        env:
+          RIHLA_TEST_POSTGRES_URL: postgres://rihla_test:ci-only-password@127.0.0.1:5432/rihla_test
+      - name: Build and smoke-test Heroku container without live credentials
+        run: |
+          docker build -f ../Dockerfile.heroku -t rihla-reminders-ci ..
+          docker run -d --name rihla-reminders-ci -e PORT=8787 -p 127.0.0.1:18787:8787 rihla-reminders-ci
+          trap 'docker logs rihla-reminders-ci 2>&1 || true; docker rm -f rihla-reminders-ci >/dev/null 2>&1 || true' EXIT
+          curl --silent --show-error --fail --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 http://127.0.0.1:18787/healthz -o /tmp/rihla-health.json
+          cat /tmp/rihla-health.json | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>{const j=JSON.parse(s);if(j.status!=='running'||j.reminders!==false||j.cron!==false)process.exit(1)})"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18787/v1/reminders/config)" = 503
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reminder-serverless-dependency-lock
+          path: app/server/reminders/serverless/package-lock.json
+          retention-days: 14
+
+  heroku-preview:
+    if: github.ref == 'refs/heads/engineering/w4-ux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build integrated Heroku preview
+        run: docker build -f Dockerfile.preview -t rihla-preview-ci .
+      - name: Verify password protection and compiled PWA
+        run: |
+          origin=https://preview.example.invalid
+          password=ci-only-random-looking-password-123456789
+          docker run -d --name rihla-preview-ci -e PORT=8787 -e RIHLA_PREVIEW_ENABLED=true -e RIHLA_PUSH_APP_ORIGIN="$origin" -e RIHLA_PREVIEW_PASSWORD="$password" -p 127.0.0.1:18788:8787 rihla-preview-ci
+          trap 'docker logs rihla-preview-ci 2>&1 || true; docker rm -f rihla-preview-ci >/dev/null 2>&1 || true' EXIT
+          base=http://127.0.0.1:18788
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 --max-time 3 "$base/healthz"
+          curl -fsS "$base/" | grep -q 'كلمة مرور المعاينة'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/sw.js")" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$base/v1/reminders/config")" = 401
+          curl -fsS -D /tmp/rihla-preview-headers -o /dev/null -H "Origin: $origin" --data-urlencode "password=$password" "$base/__preview/login"
+          cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\);.*/\1/p' /tmp/rihla-preview-headers)
+          test -n "$cookie"
+          curl -fsS -H "Cookie: $cookie" "$base/" | grep -q 'id="root"'
+          curl -fsS -H "Cookie: $cookie" "$base/sw.js" -o /tmp/rihla-preview-worker.js
+          grep -q 'rihla-v4-shell-' /tmp/rihla-preview-worker.js
+          curl -fsS -H "Cookie: $cookie" "$base/manifest.webmanifest" >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Cookie: $cookie" "$base/v1/reminders/config")" = 503

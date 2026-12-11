@@ -1,0 +1,11 @@
+.rihla-focused-today{max-width:760px;margin-inline:auto;width:100%;min-width:0}
+.rihla-next-prayer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rihla-next-prayer>div{min-width:0}
+.rihla-prayer-countdown{font-size:clamp(24px,5.5vw,40px);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rihla-prayer-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.rihla-prayer-strip>div{display:grid;justify-items:center;align-content:center;gap:4px;padding:6px 1px;border-radius:12px;min-height:48px;font-size:clamp(11px,3vw,14px)}
+.rihla-prayer-strip>div[data-next=true]{background:var(--primary);color:var(--on-primary)}
+.rihla-prayer-strip bdi{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rihla-today-activities{padding:0 12px}
+.rihla-today-activities>summary{cursor:pointer;min-height:48px;align-content:center;color:var(--primary)}
+.rihla-today-activities[open]>summary{margin-bottom:12px}

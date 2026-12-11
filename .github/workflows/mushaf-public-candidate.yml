@@ -9,9 +9,6 @@ on:
       - '.github/workflows/mushaf-public-candidate.yml'
   pull_request:
     branches: [main]
-    paths:
-      - 'app/**'
-      - '.github/workflows/mushaf-public-candidate.yml'
 permissions:
   contents: read
 jobs:
@@ -27,6 +24,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
+      - run: node --test qa/*.test.mjs
+      - run: npm audit --audit-level=high
       - run: npm run build
         env:
           VITE_QF_API_BASE: https://example.invalid
@@ -41,3 +40,5 @@ jobs:
           VITE_QF_API_BASE: ''
       - name: Verify existing production behavior
         run: npm run test:e2e
+      - name: Required live provider checks
+        run: npm run test:e2e:live
