@@ -26,7 +26,7 @@ export function pushSyncKey(){
 }
 function consent(){return localStorage.getItem(consentKey)==='accepted'}
 async function api(origin:string,route:string,method:string,body?:unknown,token?:string){
- const response=await fetch(origin+route,{method,cache:'no-store',credentials:origin===window.location.origin?'same-origin':'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ const response=await fetch(origin+route,{method,cache:'no-store',credentials:origin===window.location.origin?'same-origin':'omit',redirect:'error',referrerPolicy:origin===window.location.origin?'same-origin':'no-referrer',signal:AbortSignal.timeout(15000),headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  if(!response.ok)throw Object.assign(Error('Push request failed'),{status:response.status});
  return response.status===204?null:response.json();
 }
