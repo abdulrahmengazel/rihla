@@ -104,6 +104,7 @@ async function selfEnroll(r:ServiceWorkerRegistration,subscription:PushSubscript
  const bytes=crypto.getRandomValues(new Uint8Array(32));
  const id=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  const marker=new URL('__rihla_push_enrollment__/'+id,r.scope).href;
+ await clearPushGate();
  const cache=await caches.open(pushCache),expires=Date.now()+90000;
  await cache.put(marker,new Response(JSON.stringify({expires})));
  try{
@@ -120,7 +121,7 @@ async function selfEnroll(r:ServiceWorkerRegistration,subscription:PushSubscript
    await new Promise(resolve=>setTimeout(resolve,750));
   }
   throw Error('Verification expired');
- }finally{await cache.delete(marker)}
+ }finally{await cache.delete(marker).catch(()=>{})}
 }
 export async function enableBackgroundPush(enrollmentToken:string,accepted:boolean){
  if(!pushOrigin||!accepted||(!!enrollmentToken&&!tokenPattern.test(enrollmentToken))||!consent()||notificationPermission()!=='granted'||!readPrayerLocation(localStorage))throw Error('Enrollment prerequisites missing');
@@ -131,7 +132,10 @@ export async function enableBackgroundPush(enrollmentToken:string,accepted:boole
   const r=await registration();
   const config=await api(pushOrigin,'/v1/reminders/config','GET');
   if(!enrollmentToken&&config?.selfEnrollment!==true)throw Error('Self enrollment unavailable');
-  if(await r.pushManager.getSubscription())throw Error('Existing subscription must be removed first');
+  // Under the device lock, no credentials exist. Remove any orphaned browser
+  // subscription left by an interrupted enrollment before creating a new one.
+  const existing=await r.pushManager.getSubscription();
+  if(existing&&!await existing.unsubscribe())throw Error('Unable to remove interrupted subscription');
   const sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(config?.publicKey)});
   let device:Device|null=null;
   try{
