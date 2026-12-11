@@ -17,7 +17,7 @@ KEYS = {"slug", "name", "version", "language", "category", "license", "licence",
         "license_name", "publisher", "publisher_name", "access", "is_open_access",
         "files", "path", "filename", "file_name", "size", "size_bytes", "sha256",
         "format", "mime_type", "content_type", "checksum", "assets", "package",
-        "resolved", "rendition", "asset", "file_count", "result", "versions", "license_type", "license_text", "description", "file_type", "extension", "file_size", "total_size", "format_name", "download_size", "file_hash"}
+        "resolved", "rendition", "asset", "file_count", "result", "versions", "license_type", "license_text", "description", "file_type", "extension", "file_size", "total_size", "format_name", "download_size", "file_hash", "resolved_version", "latest_version", "latest_in_range", "asset_version_id", "withdrawn", "structure", "type", "kind", "template", "columns", "label", "key", "entries", "children", "file", "directory", "count", "name_en", "name_ar"}
 def project(value, depth=0):
     if depth > 6:
         return None
@@ -48,21 +48,36 @@ def main():
             result = data.get("result")
             if not isinstance(result, dict) or not result:
                 raise ValueError("empty or invalid result envelope")
-            print(json.dumps({"slug": slug, "status": "ok",
+            if result.get("slug") != slug or result.get("language") != "ar" or result.get("withdrawn") is not False:
+                raise ValueError("asset identity, language or withdrawal check failed")
+            if version and result.get("resolved_version") != version:
+                raise ValueError("resolved version mismatch")
+            structure = result.get("structure")
+            shape = {"type": type(structure).__name__}
+            if isinstance(structure, dict):
+                shape["fields"] = {k:type(v).__name__ for k,v in structure.items()}
+            elif isinstance(structure, list):
+                shape["count"] = len(structure)
+                shape["first_fields"] = sorted(structure[0]) if structure and isinstance(structure[0], dict) else []
+            print(json.dumps({"slug": slug, "status": "ok", "structure_shape": shape,
                               "fields": sorted(result), "metadata": project(result)}, ensure_ascii=False))
         except (HTTPError, URLError, ValueError, OSError) as exc:
             failed += 1
             error_name = None
+            error_fields = []
             if isinstance(exc, HTTPError):
                 try:
                     err = json.loads(exc.read(16384))
                     name = err.get("error_name")
+                    extra = err.get("extra")
+                    if isinstance(extra, dict):
+                        error_fields = sorted(k for k in extra if isinstance(k, str))
                     if isinstance(name, str) and name.replace("_", "").isalnum():
                         error_name = name[:100]
                 except (ValueError, OSError, AttributeError):
                     pass
             print(json.dumps({"slug": slug, "status": "failed", "error": type(exc).__name__,
-                              "error_name": error_name, "http_status": exc.code if isinstance(exc, HTTPError) else None}))
+                              "error_name": error_name, "error_fields": error_fields, "http_status": exc.code if isinstance(exc, HTTPError) else None}))
     return int(bool(failed))
 if __name__ == "__main__":
     raise SystemExit(main())
