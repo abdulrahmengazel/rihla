@@ -5,7 +5,7 @@ import {createECDH,randomBytes} from 'node:crypto';
 import pg from 'pg';
 import {createPostgresStore} from './postgres-store.mjs';
 import {createDeviceApi} from '../device-api.mjs';
-import {dispatchBatch,readConfig} from './runtime.mjs';
+import {dispatchBatch,readConfig,createRuntime} from './runtime.mjs';
 import cron,{config as cronConfig} from './functions/reminder-cron.mjs';
 import api,{config as apiConfig} from './functions/reminder-api.mjs';
 
@@ -105,17 +105,16 @@ test('self enrollment requires possession proof, binds subscription, consumes at
  let pool;
  try{
   await admin.query('CREATE SCHEMA '+schema);
-  pool=new pg.Pool({connectionString,max:8,options:'-c search_path='+schema});
-  await pool.query(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
-  let now=start;
-  const store=createPostgresStore(pool,{allowedOrigins:[provider],clock:()=>now});
+  let now=start,proof;
   const publicAppOrigin='https://abdulrahmengazel.github.io';
+  const runtime=createRuntime({connectionString,origin,publicAppOrigin,allowedOrigins:[provider],vapid:{subject:'mailto:test@example.invalid',publicKey:'test-key',privateKey:'test-private'},selfEnrollment:true},{clock:()=>now,poolOptions:{max:8,options:'-c search_path='+schema},transportLibrary:{sendNotification:async(sub,raw,opts)=>{assert.equal(sub.endpoint,provider+'/self-device');assert.equal(opts.TTL,120);const payload=JSON.parse(raw);assert.equal(payload.kind,'enrollment');proof=payload.proof;}}});
+  pool=runtime.pool;
+  await pool.query(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
+  const store=runtime.store;
   const ec=createECDH('prime256v1');ec.generateKeys();
   const subscription={endpoint:provider+'/self-device',keys:{p256dh:ec.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
   const id=randomBytes(32).toString('base64url');
-  let proof;
-  const selfEnrollment={challenge:async body=>{proof=(await store.issueChallenge(body.id,body.subscription,body.consent)).proof}};
-  const handler=createDeviceApi({registry:store,appOrigin:origin,publicAppOrigin,publicKey:'test-key',selfEnrollment});
+  const handler=runtime.api;
   const request=(path,method='GET',body,from=publicAppOrigin)=>handler(new Request('https://api.example.invalid/v1/reminders/'+path,{method,headers:{origin:from,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}));
   assert.equal((await (await request('config')).json()).selfEnrollment,true);
   assert.equal((await (await request('config','GET',undefined,origin)).json()).selfEnrollment,undefined);
@@ -132,6 +131,16 @@ test('self enrollment requires possession proof, binds subscription, consumes at
   assert.deepEqual(results.map(r=>r.status).sort(),[201,401]);
   const device=await results.find(r=>r.status===201).json();assert.ok(device.token);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM rihla_push_devices')).rows[0].n,1);
+  // Simultaneous claims cannot bypass the durable per-device delivery budget.
+  const second={...event,id:'2026-12-09:prayer3:dhikr',categories:['prayer3','evening'],at:event.at+30000};
+  await store.replace(device.id,device.token,[event,second]);
+  now=event.at;
+  const claims=await Promise.all([store.claim(now),store.claim(now)]);
+  assert.equal(claims.flat().length,1);
+  await store.finish(device.id,event.id,'sent');
+  now=second.at;assert.deepEqual(await store.claim(now),[]);
+  now=event.at+120000;assert.equal((await store.claim(now)).length,1);
+  await store.finish(device.id,second.id,'sent');
   const expiredId=randomBytes(32).toString('base64url'),expiredSub={...subscription,endpoint:provider+'/expired-proof'};
   const expired=await store.issueChallenge(expiredId,expiredSub,true);
   now+=120001;
@@ -142,6 +151,9 @@ test('self enrollment requires possession proof, binds subscription, consumes at
   assert.equal(attempts.filter(r=>r.status==='rejected'&&r.reason.status===429).length,2);
   now+=3600001;await store.prune(now);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM rihla_push_challenges')).rows[0].n,0);
+  // The device cap counts all active devices, including operator invitations.
+  for(let i=0;i<23;i++)await store.enroll(await store.provision(),{...subscription,endpoint:provider+'/capacity-'+i},true);
+  await assert.rejects(store.issueChallenge(randomBytes(32).toString('base64url'),{...subscription,endpoint:provider+'/full'},true),{status:429});
   await store.revoke(device.id,device.token);
   assert.equal(await store.loadSubscription(device.id),null);
  }finally{await pool?.end();await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await admin.end()}
