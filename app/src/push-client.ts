@@ -95,24 +95,53 @@ function decodeKey(value:unknown){
  if(bytes.length!==65||bytes[0]!==4)throw Error('Invalid VAPID public key');
  return bytes;
 }
+export async function backgroundPushSelfEnrollment():Promise<boolean>{
+ if(!pushOrigin)return false;
+ const config=await api(pushOrigin,'/v1/reminders/config','GET');
+ return config?.selfEnrollment===true;
+}
+async function selfEnroll(r:ServiceWorkerRegistration,subscription:PushSubscription){
+ const bytes=crypto.getRandomValues(new Uint8Array(32));
+ const id=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const marker=new URL('__rihla_push_enrollment__/'+id,r.scope).href;
+ const cache=await caches.open(pushCache),expires=Date.now()+90000;
+ await cache.put(marker,new Response(JSON.stringify({expires})));
+ try{
+  const sub=subscription.toJSON();
+  await api(pushOrigin,'/v1/reminders/enrollment/challenge','POST',{id,subscription:sub,consent:true});
+  while(Date.now()<expires){
+   if(!consent()||notificationPermission()!=='granted')throw Error('Consent withdrawn');
+   const entry=await caches.match(marker,{cacheName:pushCache});
+   if(!entry)throw Error('Verification cancelled');
+   const value=await entry.json();
+   if(typeof value?.proof==='string'&&tokenPattern.test(value.proof)){
+    return await api(pushOrigin,'/v1/reminders/enrollment/confirm','POST',{id,proof:value.proof,subscription:sub,consent:true});
+   }
+   await new Promise(resolve=>setTimeout(resolve,750));
+  }
+  throw Error('Verification expired');
+ }finally{await cache.delete(marker)}
+}
 export async function enableBackgroundPush(enrollmentToken:string,accepted:boolean){
- if(!pushOrigin||!accepted||!tokenPattern.test(enrollmentToken)||!consent()||notificationPermission()!=='granted'||!readPrayerLocation(localStorage))throw Error('Enrollment prerequisites missing');
+ if(!pushOrigin||!accepted||(!!enrollmentToken&&!tokenPattern.test(enrollmentToken))||!consent()||notificationPermission()!=='granted'||!readPrayerLocation(localStorage))throw Error('Enrollment prerequisites missing');
  const prefs=readReminderPreferences(localStorage);
  if(!prefs.prayer&&!prefs.dhikr)throw Error('Enable reminders first');
  return exclusive(async()=>{
   if(readPushDevice())throw Error('Device already registered');
   const r=await registration();
   const config=await api(pushOrigin,'/v1/reminders/config','GET');
+  if(!enrollmentToken&&config?.selfEnrollment!==true)throw Error('Self enrollment unavailable');
   if(await r.pushManager.getSubscription())throw Error('Existing subscription must be removed first');
   const sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(config?.publicKey)});
   let device:Device|null=null;
   try{
    if(!consent()||notificationPermission()!=='granted')throw Error('Consent withdrawn');
-   const response=await api(pushOrigin,path,'POST',{enrollmentToken,subscription:sub.toJSON(),consent:true});
+   const response=enrollmentToken?await api(pushOrigin,path,'POST',{enrollmentToken,subscription:sub.toJSON(),consent:true}):await selfEnroll(r,sub);
    const candidate={...response,origin:pushOrigin};
    if(!validDevice(candidate))throw Error('Invalid device credentials');
    device=candidate;
    localStorage.setItem(deviceKey,JSON.stringify(device));
+   if(!consent()||notificationPermission()!=='granted')throw Error('Consent withdrawn');
    return await syncDevice(device);
   }catch(error){
    if(device){await revokeDevice(device).catch(()=>{})}
