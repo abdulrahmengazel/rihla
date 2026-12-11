@@ -1,0 +1,21 @@
+name: ITQAN catalog research
+on:
+  push:
+    branches: [research/itqan-migration]
+    paths:
+      - 'research/itqan/**'
+      - '.github/workflows/itqan-catalog-research.yml'
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline assertions
+        run: python3 research/itqan/probe_catalog.py --self-test
+      - name: Live public catalog (no secrets)
+        run: python3 research/itqan/probe_catalog.py
