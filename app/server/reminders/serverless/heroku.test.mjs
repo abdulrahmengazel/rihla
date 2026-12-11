@@ -26,6 +26,7 @@ test('Heroku configuration requires valid credentials and verified TLS',()=>{
  assert.equal(config.poolOptions.ssl.minVersion,'TLSv1.2');
  assert.throws(()=>herokuConfig({...env,DATABASE_URL:''}));
  assert.throws(()=>herokuConfig({...env,PORT:'not-port'}));
+ assert.throws(()=>herokuConfig({...env,RIHLA_PUSH_SELF_ENROLLMENT:'true'}));
 });
 test('HTTP runtime exposes API and serializes dispatch, then closes its pool',async()=>{
  let dispatched=0,closed=0,checked=0,release;
@@ -37,7 +38,7 @@ test('HTTP runtime exposes API and serializes dispatch, then closes its pool',as
  })});
  try{
   const {port}=await svc.start(0);
-  assert.equal(checked,1);
+  assert.equal(checked,2);
   const data=await (await fetch('http://127.0.0.1:'+port+'/v1/reminders/config')).json();
   assert.equal(data.path,'/v1/reminders/config');
   const one=svc.tick(),two=svc.tick();
