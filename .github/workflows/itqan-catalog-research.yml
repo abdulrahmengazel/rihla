@@ -22,3 +22,15 @@ jobs:
 
       - name: Resolve candidate package metadata (no asset downloads)
         run: python3 research/itqan/probe_assets.py
+
+  fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install inspection dependencies
+        run: python3 -m pip install --disable-pip-version-check fonttools==4.55.3 brotli==1.1.0
+      - name: Inspect pinned public font packages (metadata only)
+        run: python3 research/itqan/inspect_fonts.py
