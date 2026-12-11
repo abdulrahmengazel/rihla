@@ -6,7 +6,7 @@ const COOKIE='__Host-rihla_preview';
 const LIFE=7*86400;
 const digest=value=>createHash('sha256').update(value).digest();
 const same=(a,b)=>timingSafeEqual(digest(a),digest(b));
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
+const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','X-Robots-Tag':'noindex, nofollow'};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.otf':'font/otf','.wasm':'application/wasm','.txt':'text/plain; charset=utf-8'};
 const page='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>رحلة — تجربة خاصة</title><style>body{font:18px system-ui;max-width:28rem;margin:10vh auto;padding:20px;background:#f5faf5;color:#19211c}input,button{font:inherit;box-sizing:border-box;width:100%;padding:12px;margin:8px 0}button{background:#176b50;color:white;border:0;border-radius:24px}</style><h1>رحلة — نسخة تجريبية خاصة</h1><form method="post" action="/__preview/login"><label>كلمة مرور المعاينة<input type="password" name="password" required autocomplete="current-password" maxlength="128"></label><button>دخول</button></form></html>';
 export function previewConfig(env){
