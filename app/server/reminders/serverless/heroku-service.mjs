@@ -9,6 +9,7 @@ export function createHerokuService({settings,runtimeFactory=createRuntime,inter
  const response=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const handler=async req=>{
   if(req.method==='GET'&&new URL(req.url).pathname==='/healthz')return response(200,{status:'running',reminders:!!runtime,cron:!!runtime&&settings.cron});
+  if(settings.publicAppOrigin&&req.headers.get('origin')===settings.publicAppOrigin&&new URL(req.url).pathname.startsWith('/v1/reminders/'))return api(req);
   if(preview)return preview(req);
   return api(req);
  };
