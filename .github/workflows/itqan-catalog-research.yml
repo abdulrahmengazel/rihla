@@ -19,3 +19,6 @@ jobs:
         run: python3 research/itqan/probe_catalog.py --self-test
       - name: Live public catalog (no secrets)
         run: python3 research/itqan/probe_catalog.py
+
+      - name: Resolve candidate package metadata (no asset downloads)
+        run: python3 research/itqan/probe_assets.py
