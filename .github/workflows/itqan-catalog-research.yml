@@ -37,3 +37,8 @@ jobs:
 
       - name: Audit paired Quran data and font (aggregate metadata only)
         run: python3 research/itqan/inspect_data.py
+
+      - name: Install shaping audit dependency
+        run: python3 -m pip install --disable-pip-version-check uharfbuzz==0.39.3
+      - name: Audit Arabic RTL shaping (no asset uploads)
+        run: python3 research/itqan/inspect_shaping.py
