@@ -3,7 +3,7 @@
 Scope: research only, based on engineering/w4-ux; no main merge, deployment, production provider switch, or change to the Flutter architecture without acceptance. Rihla targets Madinah Hafs 1441 AH, 604 pages, 6236 verses, dynamic glyph rendering, optional colored tajweed, and Minshawy Teacher.
 
 ## Status
-- ITQ-01: partial — existing Rihla sources and Fanar API contracts inspected; live catalog partially verified in GitHub Actions run 48773807310: 39 reciters, 77 recitations; package envelope parsing failed.
+- ITQ-01: complete for public catalog discovery (run 48774263934; 34 packages, 39 reciters, 77 recitations). Asset content inspection is separate.
 - ITQ-02: partial — access and license procedure identified; no asset-specific rights confirmed.
 - ITQ-03 through ITQ-05 and ITQ-07 through ITQ-09: pending. ITQ-06: catalog verified; teacher replacement blocked.
 
@@ -46,3 +46,16 @@ Optional API key via ITQAN_API_KEY environment variable, only when required. Pro
 - Minshawy reciter 27 has one catalog recitation: 131, second murattal, Hafs, 114 surahs, published by the Egyptian Supreme Council for Islamic Affairs. It is not labeled teacher; do not substitute for EveryAyah Minshawy Teacher. Retain current teacher provider. No audio bytes inspected, no license verified.
 - Documented list pagination uses count/results and page/page_size, not next links; probe now follows count and rejects incomplete pagination. See https://docs.cms.itqan.dev/docs/guides/pagination/ .
 - No production files, secrets or deployments changed.
+
+## Successful catalog audit (2026-12-11)
+[Run 48774263934](https://github.com/abdulrahmengazel/rihla/actions/runs/48774263934): all three endpoints and offline assertions passed. The packages list is count/results paginated too; 34 distinct entries after requesting page_size=100.
+
+| Asset slug | Category | Version (ar) | Access | Decision |
+|---|---|---|---|---|
+| madinah-mushaf-hafs-1441 | mushaf | 1.0.0 | open | candidate, inspect file format |
+| unicode-uthmanic-font-hafs-narration | font | 1.0.0 | open | candidate, inspect cmap/layout |
+| unicode-uthmanic-font-hafs-narration-smart-devices | font | 1.0.0 | open | candidate, inspect mobile compatibility |
+| tajweed-muyassar | tajweed | no language version returned | open | metadata only; inspect resolver |
+| tafseer-muyassar | text | 1.1.0 | open | candidate, separate scope |
+
+No package in the returned list was explicitly named QCF4 or a colored word-glyph font. The 1441 printing asset does not establish availability of dynamic line/word data. Unicode fonts cannot be assumed compatible with PUA word-glyph layout. Open access is not proof of redistribution rights. Resolve manifests and inspect metadata before any download. Official resolver: https://docs.cms.itqan.dev/docs/reference/api/apps-package-manager-api-public-packages-resolve-package-single/ .
