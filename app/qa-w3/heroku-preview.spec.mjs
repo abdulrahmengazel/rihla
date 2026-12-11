@@ -11,7 +11,7 @@ import {createDeviceApi} from '../server/reminders/device-api.mjs';
 test('preview password form preserves Origin and authenticates browser API writes',async({browser})=>{
  const directory=await mkdtemp(join(tmpdir(),'rihla-preview-browser-'));
  const password='test-only-password-with-32-characters';
- let server,context,handler,origin,formOrigin,writeOrigin;
+ let server,publicServer,context,handler,origin,formOrigin,writeOrigin;
  try{
   const key=join(directory,'tls.key'),cert=join(directory,'tls.crt');
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1','-keyout',key,'-out',cert],{stdio:'ignore'});
@@ -26,8 +26,12 @@ test('preview password form preserves Origin and authenticates browser API write
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   origin='https://127.0.0.1:'+server.address().port;
-  const api=createDeviceApi({appOrigin:origin,publicKey:'test-key',registry:{enroll:async()=>({id:'test-device'})}});
-  handler=await createPreview({origin,password,directory},api);
+  publicServer=createServer({key:await readFile(key),cert:await readFile(cert)},(_req,res)=>{res.writeHead(200,{'content-type':'text/html'});res.end('<h1>Public app</h1>')});
+  await new Promise(resolve=>publicServer.listen(0,'127.0.0.1',resolve));
+  const publicAppOrigin='https://127.0.0.1:'+publicServer.address().port;
+  const api=createDeviceApi({appOrigin:origin,publicAppOrigin,publicKey:'test-key',registry:{enroll:async()=>({id:'test-device'})}});
+  const preview=await createPreview({origin,password,directory},api);
+  handler=req=>req.headers.get('origin')===publicAppOrigin&&new URL(req.url).pathname.startsWith('/v1/reminders/')?api(req):preview(req);
   context=await browser.newContext({ignoreHTTPSErrors:true});
   const page=await context.newPage();
   await page.goto(origin);
@@ -42,8 +46,19 @@ test('preview password form preserves Origin and authenticates browser API write
   });
   expect(result).toEqual({config:200,write:201});
   expect(writeOrigin).toBe(origin);
+  // Exercise the production browser fetch options from a genuinely different HTTPS origin.
+  await page.goto(publicAppOrigin);
+  const cross=await page.evaluate(async base=>{
+   const options={credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'};
+   const config=await fetch(base+'/v1/reminders/config',options);
+   const write=await fetch(base+'/v1/reminders/devices',{...options,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({consent:true})});
+   return {config:config.status,write:write.status};
+  },origin);
+  expect(cross).toEqual({config:200,write:201});
+  expect(writeOrigin).toBe(publicAppOrigin);
  }finally{
   await context?.close();
+  if(publicServer)await new Promise(resolve=>publicServer.close(resolve));
   if(server)await new Promise(resolve=>server.close(resolve));
   await rm(directory,{recursive:true,force:true});
  }

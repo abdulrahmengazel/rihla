@@ -7,6 +7,8 @@ export function herokuConfig(env){
  if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid port');
  const preview=previewConfig(env);
  const extra=preview?{preview}:{};
+ const publicAppOrigin=env.RIHLA_PUSH_PUBLIC_ENABLED==='true'?'https://abdulrahmengazel.github.io':undefined;
+ if(publicAppOrigin&&!preview)throw Error('Public access requires a protected preview configuration');
  if(env.RIHLA_PUSH_ENABLED!=='true')return {port,enabled:false,cron:false,...extra};
  const raw=env.DATABASE_URL||env.RIHLA_PUSH_DATABASE_URL;
  if(!raw)throw Error('Database required');
@@ -16,5 +18,6 @@ export function herokuConfig(env){
  for(const key of ['ssl','sslmode','sslcert','sslkey','sslrootcert','uselibpqcompat'])url.searchParams.delete(key);
  const ca=env.RIHLA_PG_CA_PEM;
  const config=readConfig({...env,RIHLA_PUSH_DATABASE_URL:url.href});
+ if(publicAppOrigin){config.publicAppOrigin=publicAppOrigin;extra.publicAppOrigin=publicAppOrigin;}
  return {...extra,port,enabled:true,cron:env.RIHLA_PUSH_CRON_ENABLED==='true',config,poolOptions:{ssl:{rejectUnauthorized:true,minVersion:'TLSv1.2',...(ca?{ca}: {})}}};
 }
