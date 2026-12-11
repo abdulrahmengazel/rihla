@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit approved Fanar recitations: track and timing metadata, not audio bytes."""
 import argparse
+from collections import Counter
 import json
 import pathlib
 from urllib.parse import urlencode, urlsplit
@@ -46,6 +47,9 @@ def audit(tracks, advertised):
     missing_timings=[]
     invalid_timings=[]
     complete=0
+    reasons=Counter()
+    reason_surahs={}
+    examples=[]
     word_fields=set()
     track_fields=set()
     timing_fields=set()
@@ -73,28 +77,53 @@ def audit(tracks, advertised):
             invalid_timings.append(s)
             continue
         keys=set()
-        valid=True
+        issues=set()
         previous_end=0
+        previous_start=-1
         for x in ts:
             timing_fields.update(x)
             k=x.get("ayah_key")
             a,b,d=x.get("start_ms"),x.get("end_ms"),x.get("duration_ms")
-            if not isinstance(k,str) or k in keys or not all(type(v) is int for v in (a,b,d,ms)) or not (0<=a<b<=ms and d==b-a and a>=previous_end):
-                valid=False
+            row_issues=[]
+            if not isinstance(k,str) or k in keys:
+                row_issues.append("invalid_or_duplicate_key")
+            if not all(type(v) is int for v in (a,b,d,ms)):
+                row_issues.append("invalid_numeric_type")
             else:
+                if not 0<=a<b<=ms:
+                    row_issues.append("outside_track_or_empty")
+                if d!=b-a:
+                    row_issues.append("duration_mismatch")
+                if a<previous_end:
+                    row_issues.append("overlap")
+                if a<previous_start:
+                    row_issues.append("nonmonotonic_start")
                 previous_end=b
-            keys.add(k)
+                previous_start=a
+            for issue in row_issues:
+                reasons[issue]+=1
+                issues.add(issue)
+                if len(examples)<12:
+                    examples.append({"surah":s,"ayah_key":k if isinstance(k,str) else None,
+                        "reason":issue,"duration_delta_ms":d-(b-a) if all(type(v) is int for v in (a,b,d)) else None})
+            if isinstance(k,str):
+                keys.add(k)
             word_fields.update(f for f in x if "word" in f.lower() or "segment" in f.lower())
         if keys!={f"{s}:{a}" for a in range(1,COUNTS[s-1]+1)}:
-            valid=False
-        if valid:
+            issues.add("incomplete_ayah_keys")
+            reasons["incomplete_ayah_keys"]+=1
+        if not issues:
             complete+=1
         else:
             invalid_timings.append(s)
+            for issue in issues:
+                reason_surahs.setdefault(issue,[]).append(s)
     coverage=seen==set(range(1,115))
     return {"surahs":len(seen),"missing_surahs":sorted(set(range(1,115))-seen),
         "invalid_track_surahs":invalid_tracks,"complete_ayah_timing_surahs":complete,
         "missing_timing_surahs":len(missing_timings),"invalid_timing_surahs":invalid_timings,
+        "timing_issue_counts":dict(reasons),"timing_issue_surah_counts":{k:len(v) for k,v in reason_surahs.items()},
+        "timing_issue_examples":examples,
         "track_fields":sorted(track_fields),"ayah_timing_fields":sorted(timing_fields),
         "possible_word_timing_fields":sorted(word_fields),"declared_timing":advertised,
         "total_bytes_metadata":total_bytes,"total_duration_ms_metadata":duration,
@@ -108,7 +137,10 @@ def self_test():
     assert audit([t],"ayah")["complete_ayah_timing_surahs"]==1
     assert not audit([t],"ayah")["track_metadata_pass"]
     t["ayahs_timings"][1]["start_ms"]=50
-    assert audit([t],"ayah")["invalid_timing_surahs"]==[1]
+    report=audit([t],"ayah")
+    assert report["invalid_timing_surahs"]==[1]
+    assert report["timing_issue_counts"]["overlap"]==1
+    assert report["timing_issue_counts"]["duration_mismatch"]==1
     t["ayahs_timings"]=[]
     assert audit([t],None)["missing_timing_surahs"]==1
     print("Audio metadata helper tests passed")
