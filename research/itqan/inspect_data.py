@@ -33,6 +33,28 @@ def baseline_pages():
         raise ValueError("invalid legacy baseline")
     return dict(zip(EXPECTED, (p for p,n in enumerate(counts,1) for _ in range(n))))
 
+def normalize_search(value):
+    return " ".join(unicodedata.normalize("NFC", value).replace("\u0640","").split())
+
+def discrepancy_report(a,b):
+    result=[]
+    for k in sorted(a.keys() & b.keys()):
+        x,y=a[k][3],b[k][3]
+        if x==y:
+            continue
+        if not isinstance(x,str) or not isinstance(y,str):
+            category="invalid_search_text"
+        elif unicodedata.normalize("NFC",x)==unicodedata.normalize("NFC",y):
+            category="unicode_canonical_equivalence"
+        elif normalize_search(x)==normalize_search(y):
+            category="spacing_or_tatweel"
+        elif "".join(c for c in normalize_search(x) if not unicodedata.category(c).startswith("M"))=="".join(c for c in normalize_search(y) if not unicodedata.category(c).startswith("M")):
+            category="combining_marks_only"
+        else:
+            category="requires_text_review"
+        result.append({"verse_key":f"{k[0]}:{k[1]}","category":category})
+    return result
+
 def compare(a,b,fields):
     common = sorted(a.keys() & b.keys())
     return {"compared": len(common), "missing_left": len(b.keys()-a.keys()),
@@ -157,6 +179,7 @@ def main():
         print(json.dumps({"comparison":"cross-package verse page assignments","compared":len(a.keys()&b.keys()),"different":sum(a[k]!=b[k] for k in a.keys()&b.keys())}))
         x,y=details_by_slug.values()
         print(json.dumps({"comparison":"cross-package exact metadata and imlaey text",**compare(x,y,("page_differences","start_line_differences","end_line_differences","imlaey_text_differences","juz_differences"))}))
+        print(json.dumps({"comparison":"imlaey difference classification","differences":discrepancy_report(x,y)}))
     return int(bool(failed))
 if __name__=="__main__":
     raise SystemExit(main())
