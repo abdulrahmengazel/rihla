@@ -83,3 +83,10 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check fonttools==4.55.3
       - name: Inspect research layout metadata
         run: python3 research/itqan/inspect_layout.py
+      - name: Stage verified text packages for comparison
+        run: python3 research/itqan/stage_flutter_assets.py "$RUNNER_TEMP/itqan_layout_assets"
+      - name: Compare token counts and verse bounds (diagnostic, not approval)
+        run: python3 research/itqan/compare_plain_layout.py "$RUNNER_TEMP/itqan_layout_assets"
+      - name: Remove staged assets
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/itqan_layout_assets"
