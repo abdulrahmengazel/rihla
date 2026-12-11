@@ -47,3 +47,42 @@ test('HTTP runtime exposes API and serializes dispatch, then closes its pool',as
  }finally{release();await svc.stop()}
  assert.equal(closed,1);
 });
+
+test('private preview rejects missing password and never serves assets without a valid session',async()=>{
+ const {mkdtemp,writeFile,rm}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createPreview,previewConfig}=await import('./preview.mjs');
+ const origin='https://preview.example.invalid',password='test-only-password-with-32-characters';
+ assert.throws(()=>previewConfig({RIHLA_PREVIEW_ENABLED:'true',RIHLA_PUSH_APP_ORIGIN:origin}));
+ const directory=await mkdtemp(join(tmpdir(),'rihla-preview-'));
+ let now=Date.now();
+ try{
+  await writeFile(join(directory,'index.html'),'<h1>Private app</h1>');
+  await writeFile(join(directory,'sw.js'),'// private worker');
+  await writeFile(join(directory,'.env'),'private');
+  let apiCalls=0;
+  const handler=await createPreview({origin,password,directory},async()=>{apiCalls++;return Response.json({publicKey:'test'})},{clock:()=>now});
+  const get=(path,cookie='')=>handler(new Request(origin+path,{headers:{cookie}}));
+  assert.match(await (await get('/')).text(),/كلمة مرور المعاينة/);
+  assert.equal((await get('/sw.js')).status,401);
+  assert.equal((await get('/v1/reminders/config')).status,401);
+  const login=(value,from=origin)=>handler(new Request(origin+'/__preview/login',{method:'POST',headers:{origin:from,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({password:value})}));
+  assert.equal((await login(password,'https://other.invalid')).status,403);
+  assert.equal((await login('incorrect')).status,401);
+  const response=await login(password);
+  assert.equal(response.status,303);
+  const raw=response.headers.get('set-cookie'),cookie=raw.split(';')[0];
+  assert.match(raw,/Secure; HttpOnly; SameSite=Strict/);
+  assert.match(await (await get('/',cookie)).text(),/Private app/);
+  assert.equal((await get('/sw.js',cookie)).headers.get('content-type'),'text/javascript; charset=utf-8');
+  assert.equal((await get('/.env',cookie)).status,404);
+  assert.equal((await get('/%2e%2e%2f.env',cookie)).status,404);
+  assert.equal((await get('/v1/reminders/config',cookie)).status,200);
+  assert.equal(apiCalls,1);
+  assert.equal((await get('/sw.js',cookie+'x')).status,401);
+  now+=8*86400000;
+  assert.equal((await get('/sw.js',cookie)).status,401);
+  assert.match(await (await get('/__preview/login')).text(),/كلمة مرور المعاينة/);
+ }finally{await rm(directory,{recursive:true,force:true})}
+});
