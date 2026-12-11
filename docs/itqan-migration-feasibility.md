@@ -66,3 +66,21 @@ No package in the returned list was explicitly named QCF4 or a colored word-glyp
 ## Font compatibility and usage rights — 2026-12-11
 Publisher documentation for printing mushaf: https://qurancomplex.gov.sa/mushaf-printing (free use in software and websites, vector Illustrator format; exact Fanar package identity and archive contents not yet checked). This is a candidate visual reference, not word layout data. Font directory references https://quran.tech/resources/cms-137 and https://quran.tech/resources/cms-138: smart-device Hafs font is explicitly intended for ayah-level display, not exact page reproduction. Do not substitute it into QCF4 renderer. General Hafs Unicode is a separate text-rendering candidate. Font-specific redistribution rights remain unverified.
 Added inspect_fonts.py at 394601b: pinned Fanar versions 62/61, HTTPS, bounded in-memory downloads, no extraction to disk, SHA-256, cmap Arabic/PUA counts, OpenType tables, color tables, fsType and notice-file metadata. No asset uploads or publishing. Independent CI font job added at 5e4a8df so tajweed resolution failure cannot skip font inspection. Font results pending verification; printing archive intentionally not downloaded (publisher page advertises 423.3 MB, exact Fanar size unknown). No changes to main or production sources.
+
+## Actual font package inspection — 2026-12-11
+[Font job 149950948954](https://github.com/abdulrahmengazel/rihla/actions/runs/48775717507/job/149950948954) succeeded 2/2. Overall workflow remains failed because separate tajweed package resolution returns 400.
+
+| Asset | Internal file / version | Bytes | Glyphs | cmap entries | PUA entries | GSUB/GPOS | Color tables | fsType |
+|---|---|---:|---:|---:|---:|---|---|---:|
+| Hafs Uthmanic 62 | uthmanic_hafs_v20.ttf / 2.0 | 795444 | 1572 | 608 | 0 | yes | none | 0 |
+| Hafs Smart 61 | HafsSmart_08.ttf / 0.08 | 301184 | 2910 | 2754 | 2737 | no | none | 0 |
+
+Package SHA-256:
+- 62: a7b0e5591945712ec5e4d6142938ae4d1e9b49bdc89dff06222789bfebdfd72c
+- 61: e0db8d3ccb9889abe70606a70fef102f1e3a4646e682c0263ef9554775a05ffe
+
+Font SHA-256:
+- 62: d560bbbc7a90a4f4d416d206a5ac48bd8a1ad00273d64d232f16ca54941bd041
+- 61: 18c5641d1a9433499660122eccc6388bf89b9c8b752e5957aff41a2bed2c976b
+
+Both font files contain embedded KFGQPC EULA (name ID 13) and both archives contain read.me. fsType=0 indicates unrestricted technical embedding flags, not legal approval. Neither can be accepted as drop-in color QCF4 replacement; Unicode font has no PUA mapping; Smart has PUA but identity and source mapping unknown. Inspect archive entries and exact license clauses, no font modifications or distribution. Follow-up commit c81668e adds hash verification and notice/entry metadata. No source switches, no Flutter prototype, no production changes yet.
