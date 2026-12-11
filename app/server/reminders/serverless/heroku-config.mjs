@@ -19,5 +19,9 @@ export function herokuConfig(env){
  const ca=env.RIHLA_PG_CA_PEM;
  const config=readConfig({...env,RIHLA_PUSH_DATABASE_URL:url.href});
  if(publicAppOrigin){config.publicAppOrigin=publicAppOrigin;extra.publicAppOrigin=publicAppOrigin;}
+ if(env.RIHLA_PUSH_SELF_ENROLLMENT==='true'){
+  if(!publicAppOrigin||env.RIHLA_PUSH_CRON_ENABLED!=='true')throw Error('Self enrollment requires public API and cron');
+  config.selfEnrollment=true;
+ }
  return {...extra,port,enabled:true,cron:env.RIHLA_PUSH_CRON_ENABLED==='true',config,poolOptions:{ssl:{rejectUnauthorized:true,minVersion:'TLSv1.2',...(ca?{ca}: {})}}};
 }
