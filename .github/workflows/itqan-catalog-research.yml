@@ -81,6 +81,8 @@ jobs:
           persist-credentials: false
       - name: Install inspection dependency
         run: python3 -m pip install --disable-pip-version-check fonttools==4.55.3
+      - name: Reference word mapping helper assertions
+        run: python3 research/itqan/verify_word_reference.py --self-test
       - name: Inspect research layout metadata
         run: python3 research/itqan/inspect_layout.py
       - name: Stage verified text packages for comparison
