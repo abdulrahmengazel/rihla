@@ -49,7 +49,7 @@ export function createRuntime(config,{poolOptions={},clock=Date.now,transportLib
  pool.on('error',()=>console.error('Reminder database connection interrupted'));
  const store=createPostgresStore(pool,{...config,clock});
  const send=createWebPushTransport({webPush:transportLibrary,loadSubscription:store.loadSubscription,allowedOrigins:config.allowedOrigins,vapid:config.vapid});
- const api=createDeviceApi({registry:store,appOrigin:config.origin,publicKey:config.vapid.publicKey});
+ const api=createDeviceApi({registry:store,appOrigin:config.origin,publicAppOrigin:config.publicAppOrigin,publicKey:config.vapid.publicKey});
  return {pool,store,api,dispatch:()=>dispatchBatch(store,send,clock)};
 }
 let runtime;
