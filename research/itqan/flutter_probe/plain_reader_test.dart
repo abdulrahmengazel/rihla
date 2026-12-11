@@ -5,13 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'plain_reader.dart';
 
-class RejectNetwork implements HttpOverrides {
+class RejectNetwork extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) =>
       throw StateError('Network prohibited in local-reader test');
 
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -45,9 +43,7 @@ void main() {
     });
 
     testWidgets('candidate $candidate: local reader RTL navigation and boundaries', (tester) async {
-      final previous = HttpOverrides.current;
-      HttpOverrides.global = RejectNetwork();
-      try {
+      await HttpOverrides.runWithHttpOverrides(() async {
         await tester.pumpWidget(MaterialApp(home: PlainReaderProbe(
           repository: repository, fontFamily: family)));
         final textFinder = find.byKey(const Key('page-text'));
@@ -69,9 +65,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         expect(tester.widget<TextButton>(find.byKey(const Key('next-page'))).onPressed, isNull);
-      } finally {
-        HttpOverrides.global = previous;
-      }
+      }, RejectNetwork());
     });
   }
 }
