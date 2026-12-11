@@ -25,7 +25,7 @@ export function createHerokuService({settings,runtimeFactory=createRuntime,inter
   if(stopped||server.listening)throw Error('Service not startable');
   if(settings.preview)preview=await createPreview(settings.preview,api);
   // Fail before accepting subscriptions if the database/schema isn't ready.
-  if(runtime){await runtime.pool.query('SELECT 1 FROM rihla_push_devices LIMIT 1');await runtime.pool.query('SELECT 1 FROM rihla_push_challenges LIMIT 1');}
+  if(runtime){await runtime.pool.query('SELECT self_enrolled,last_claim FROM rihla_push_devices LIMIT 1');await runtime.pool.query('SELECT 1 FROM rihla_push_challenges LIMIT 1');}
   await new Promise((resolve,reject)=>{
    server.once('error',reject);
    server.listen(port,host,()=>{server.removeListener('error',reject);resolve()});
