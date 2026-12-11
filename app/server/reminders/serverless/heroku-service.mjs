@@ -1,17 +1,19 @@
 import {createHttpServer} from '../http-adapter.mjs';
 import {createRuntime} from './runtime.mjs';
+import {createPreview} from './preview.mjs';
 
 export function createHerokuService({settings,runtimeFactory=createRuntime,intervalMs=15000,host='0.0.0.0'}){
  let runtime=null;
  if(settings.enabled)runtime=runtimeFactory(settings.config,{poolOptions:settings.poolOptions});
- let timer,active=null,stopped=false;
+ let timer,active=null,stopped=false,preview;
  const response=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const handler=async req=>{
   if(req.method==='GET'&&new URL(req.url).pathname==='/healthz')return response(200,{status:'running',reminders:!!runtime,cron:!!runtime&&settings.cron});
-  if(!runtime)return response(503,{error:'Reminder service disabled'});
-  return runtime.api(req);
+  if(preview)return preview(req);
+  return api(req);
  };
- const server=createHttpServer(handler,{origin:settings.config?.origin??'https://disabled.example.invalid'});
+ const api=req=>runtime?runtime.api(req):response(503,{error:'Reminder service disabled'});
+ const server=createHttpServer(handler,{origin:settings.preview?.origin??settings.config?.origin??'https://disabled.example.invalid',...(settings.preview?{requestLimit:600}:{})});
  const tick=()=>{
   if(stopped||!settings.cron||!runtime)return Promise.resolve(null);
   if(active)return active;
@@ -20,6 +22,7 @@ export function createHerokuService({settings,runtimeFactory=createRuntime,inter
  };
  async function start(port=settings.port){
   if(stopped||server.listening)throw Error('Service not startable');
+  if(settings.preview)preview=await createPreview(settings.preview,api);
   // Fail before accepting subscriptions if the database/schema isn't ready.
   if(runtime)await runtime.pool.query('SELECT 1 FROM rihla_push_devices LIMIT 1');
   await new Promise((resolve,reject)=>{
