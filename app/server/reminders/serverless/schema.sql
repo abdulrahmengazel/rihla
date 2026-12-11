@@ -35,3 +35,7 @@ CREATE TABLE IF NOT EXISTS rihla_push_challenges (
 );
 CREATE INDEX IF NOT EXISTS rihla_push_challenges_created ON rihla_push_challenges(created);
 CREATE INDEX IF NOT EXISTS rihla_push_challenges_endpoint ON rihla_push_challenges(endpoint_hash,created);
+
+-- Self-enrolled devices have a durable per-device dispatch budget.
+ALTER TABLE rihla_push_devices ADD COLUMN IF NOT EXISTS self_enrolled boolean NOT NULL DEFAULT false;
+ALTER TABLE rihla_push_devices ADD COLUMN IF NOT EXISTS last_claim bigint;
