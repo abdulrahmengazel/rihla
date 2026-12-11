@@ -64,11 +64,14 @@ test('private preview rejects missing password and never serves assets without a
   let apiCalls=0;
   const handler=await createPreview({origin,password,directory},async()=>{apiCalls++;return Response.json({publicKey:'test'})},{clock:()=>now});
   const get=(path,cookie='')=>handler(new Request(origin+path,{headers:{cookie}}));
-  assert.match(await (await get('/')).text(),/كلمة مرور المعاينة/);
+  const loginPage=await get('/');
+  assert.equal(loginPage.headers.get('referrer-policy'),'same-origin');
+  assert.match(await loginPage.text(),/كلمة مرور المعاينة/);
   assert.equal((await get('/sw.js')).status,401);
   assert.equal((await get('/v1/reminders/config')).status,401);
   const login=(value,from=origin)=>handler(new Request(origin+'/__preview/login',{method:'POST',headers:{origin:from,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({password:value})}));
   assert.equal((await login(password,'https://other.invalid')).status,403);
+  assert.equal((await login(password,'null')).status,403);
   assert.equal((await login('incorrect')).status,401);
   const response=await login(password);
   assert.equal(response.status,303);
