@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Audit approved Fanar recitations: track and timing metadata, not audio bytes."""
 import argparse
+from copy import deepcopy
 from collections import Counter
 import json
 import pathlib
@@ -145,6 +146,26 @@ def audit(tracks, advertised):
         "ayah_timing_metadata_pass":coverage and complete==114 and not invalid_timings,
         "word_timing_verified":False,"audio_playback_verified":False}
 
+def derived_timing_manifest(tracks):
+    """Metadata-only candidate; preserve source and never adjust internal boundaries."""
+    derived=deepcopy(tracks)
+    adjusted=0
+    for t in derived:
+        ts=t.get("ayahs_timings")
+        if not isinstance(ts,list) or not ts:
+            continue
+        final=ts[-1]
+        s=t["surah_number"]
+        ms=t.get("duration_ms")
+        a,b,d=final.get("start_ms"),final.get("end_ms"),final.get("duration_ms")
+        if (final.get("ayah_key")==f"{s}:{COUNTS[s-1]}"
+                and all(type(v) is int for v in (a,b,d,ms))
+                and 0<=a<ms and b==ms+1 and d==b-a):
+            final["end_ms"]=ms
+            final["duration_ms"]=ms-a
+            adjusted+=1
+    return derived,adjusted
+
 def self_test():
     t={"surah_number":1,"duration_ms":700,"size_bytes":800,"audio_url":"https://example.com/a.mp3","ayahs_count":7,
         "ayahs_timings":[{"ayah_key":f"1:{i}","start_ms":(i-1)*100,"end_ms":i*100,"duration_ms":100} for i in range(1,8)]}
@@ -161,6 +182,16 @@ def self_test():
     report=audit([t],"ayah")
     assert report["bounds_details"]["final_ayah_end_after_track"]==1
     assert report["max_tail_overrun_ms"]==5
+    derived,count=derived_timing_manifest([t])
+    assert count==0
+    t["ayahs_timings"][-1].update(end_ms=701,duration_ms=101)
+    derived,count=derived_timing_manifest([t])
+    assert count==1 and derived[0]["ayahs_timings"][-1]["end_ms"]==700
+    assert t["ayahs_timings"][-1]["end_ms"]==701
+    assert audit(derived,"ayah")["complete_ayah_timing_surahs"]==1
+    t["ayahs_timings"][1].update(start_ms=99,duration_ms=101)
+    derived,count=derived_timing_manifest([t])
+    assert audit(derived,"ayah")["invalid_timing_surahs"]==[1]
     t["ayahs_timings"]=[]
     assert audit([t],None)["missing_timing_surahs"]==1
     print("Audio metadata helper tests passed")
@@ -180,8 +211,16 @@ def main():
     failed=0
     for r in reciters:
         try:
-            report=audit(fetch(r["recitation_id"]),r["timing"])
-            passed=report["track_metadata_pass"] and (r["timing"] not in ("ayah","word") or report["ayah_timing_metadata_pass"])
+            tracks=fetch(r["recitation_id"])
+            report=audit(tracks,r["timing"])
+            derived,adjusted=derived_timing_manifest(tracks)
+            candidate=audit(derived,r["timing"])
+            report.update(derived_final_end_adjustments=adjusted,
+                derived_complete_ayah_timing_surahs=candidate["complete_ayah_timing_surahs"],
+                derived_timing_metadata_pass=candidate["ayah_timing_metadata_pass"],
+                playback_duration_verified=False, runtime_sync_approved=False,
+                source_manifest_modified=False)
+            passed=report["track_metadata_pass"] and (r["timing"] not in ("ayah","word") or candidate["ayah_timing_metadata_pass"])
             failed+=not passed
             print(json.dumps({"recitation_id":r["recitation_id"],"key":r["key"],"status":"ok" if passed else "failed",**report}))
         except Exception as exc:
