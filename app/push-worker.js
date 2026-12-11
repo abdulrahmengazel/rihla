@@ -3,11 +3,29 @@
  const cacheName='rihla-v4-push-state-v1';
  const gateUrl=new URL('__rihla_push_gate__',self.registration.scope).href;
  const inFlight=new Set();
+ const enrollmentPattern=/^[A-Za-z0-9_-]{43}$/;
+ async function verifyEnrollment(payload){
+  if(!enrollmentPattern.test(payload.id??'')||!enrollmentPattern.test(payload.proof??'')||inFlight.has(payload.id))return;
+  inFlight.add(payload.id);
+  try{
+   const marker=new URL('__rihla_push_enrollment__/'+payload.id,self.registration.scope).href;
+   const cache=await caches.open(cacheName),pending=await cache.match(marker);
+   if(!pending)return;
+   const state=await pending.json();
+   if(!Number.isFinite(state.expires)||state.expires<=Date.now()||state.proof)return;
+   // Push subscriptions are user-visible only. Do not accept arbitrary remote text.
+   await self.registration.showNotification('رحلة — التحقق من الإشعارات',{body:'تم التحقق من وصول الإشعارات إلى هذا الجهاز.',tag:'rihla:enrollment',icon:new URL('icon.svg',self.registration.scope).href,lang:'ar',dir:'rtl'});
+   const latest=await caches.match(marker,{cacheName});
+   if(!latest||!(await latest.json()).expires||state.expires<=Date.now())return;
+   await cache.put(marker,new Response(JSON.stringify({expires:state.expires,proof:payload.proof})));
+  }finally{inFlight.delete(payload.id)}
+ }
  self.addEventListener('push',event=>{
   event.waitUntil((async()=>{
    let id;
    try{
     const payload=event.data?.json();
+    if(payload?.version===1&&payload.kind==='enrollment'){await verifyEnrollment(payload);return}
     if(!payload||payload.version!==1||typeof payload.id!=='string'||!/^\d{4}-\d{2}-\d{2}:(prayer[0-4]|morning):(prayer|dhikr)$/.test(payload.id)||inFlight.has(payload.id))return;
     id=payload.id;inFlight.add(id);
     const cache=await caches.open(cacheName);
