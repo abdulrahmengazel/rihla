@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Resolve public candidate packages without downloading their content."""
+import argparse
 import json
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -30,8 +31,15 @@ def project(value, depth=0):
     return value if isinstance(value, (int, float, bool)) else None
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--include-tajweed", action="store_true",
+                        help="Explicitly probe deferred tajweed candidate")
+    args = parser.parse_args()
     failed = 0
     for slug, version in ASSETS.items():
+        if slug == 'tajweed-muyassar' and not args.include_tajweed:
+            print(json.dumps({'slug': slug, 'status': 'deferred', 'reason': 'plain-reader scope; user approved'}))
+            continue
         query = {"language": "ar", **({"version": version} if version else {})}
         url = BASE + slug + "/"
         if query:
