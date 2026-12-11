@@ -27,10 +27,16 @@ jobs:
         env:
           REQUESTED_QF_BASE: ${{ vars.RIHLA_QF_PUBLIC_RELEASE == 'true' && vars.VITE_QF_API_BASE || '' }}
         run: node app/scripts/public-quran-gate.mjs
+      - name: Check optional public push backend
+        id: push
+        env:
+          RIHLA_PUSH_PUBLIC_RELEASE: ${{ vars.RIHLA_PUSH_PUBLIC_RELEASE }}
+        run: node app/scripts/public-push-gate.mjs
       - run: npm run build
         working-directory: app
         env:
           VITE_QF_API_BASE: ${{ steps.quran.outputs.base }}
+          VITE_RIHLA_PUSH_ORIGIN: ${{ steps.push.outputs.base }}
       - run: npx playwright install --with-deps chromium webkit
         working-directory: app
       - run: node --test qa/*.test.mjs
