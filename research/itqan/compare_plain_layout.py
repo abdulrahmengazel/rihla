@@ -79,6 +79,44 @@ def compare(records, line_map):
             "count_and_bounds_match":not count_mismatches and not line_mismatches,
             "word_identity_verified":False,"exact_layout_approved":False}
 
+LEGACY_BASE = "https://raw.githubusercontent.com/MohamadHajjRabee/quran-qcf4/5130511027e769f0a8f4eeb7f00f46bde3788d60/pages/"
+SMART_REVIEW_PAGES = (1, 2, 236, 262, 451, 482, 604)
+
+def targeted_legacy_comparison(records, line_map):
+    pages = collections.defaultdict(list)
+    for r in records:
+        pages[integer(r["page"])].append(r)
+    reports = []
+    for p in SMART_REVIEW_PAGES:
+        baseline = json.loads(read(LEGACY_BASE+f"{p:03d}.json", 2*1024*1024))
+        if baseline.get("page") != p:
+            raise ValueError("legacy page identity")
+        legacy_verses = collections.Counter()
+        legacy_types = collections.Counter()
+        legacy_line_counts = {}
+        for line in baseline["lines"]:
+            words = line["words"]
+            legacy_types.update(w["type"] for w in words)
+            tokens = [w for w in words if w["type"] in ("word","end")]
+            legacy_line_counts[integer(line["line"])] = len(tokens)
+            for w in tokens:
+                legacy_verses[w["verse_key"]] += 1
+        publisher = {f'{r["sura_no"]}:{r["aya_no"]}': len(r["aya_text"].split()) for r in pages[p]}
+        common = sorted(publisher.keys() & legacy_verses.keys(), key=lambda k:tuple(map(int,k.split(":"))))
+        layout_line_counts = collections.Counter(line_map[p])
+        reports.append({"page":p,"publisher_tokens":sum(publisher.values()),
+            "legacy_word_end_tokens":sum(legacy_verses.values()),
+            "layout_slots":len(line_map[p]),"legacy_token_types":dict(legacy_types),
+            "missing_legacy_verse_keys":sorted(publisher.keys()-legacy_verses.keys()),
+            "extra_legacy_verse_keys":sorted(legacy_verses.keys()-publisher.keys()),
+            "verse_token_count_differences":[{"verse":k,"publisher":publisher[k],"legacy":legacy_verses[k]}
+                for k in common if publisher[k]!=legacy_verses[k]],
+            "legacy_vs_layout_line_count_differences":[{"line":l,"legacy":legacy_line_counts.get(l,0),
+                "layout":layout_line_counts.get(l,0)}
+                for l in sorted(legacy_line_counts.keys()|layout_line_counts.keys())
+                if legacy_line_counts.get(l,0)!=layout_line_counts.get(l,0)]})
+    return reports
+
 def main():
     root = pathlib.Path(sys.argv[1])
     line_map = layout()
@@ -86,8 +124,11 @@ def main():
         data = (root/f"candidate_{index}.json").read_bytes()
         if hashlib.sha256(data).hexdigest()!=DATA_HASHES[slug]:
             raise ValueError("data hash mismatch")
-        report = compare(rows(json.loads(data.decode("utf-8-sig"))),line_map)
+        records = rows(json.loads(data.decode("utf-8-sig")))
+        report = compare(records,line_map)
         print(json.dumps({"slug":slug,"status":"diagnostic_only",**report}))
+        if slug == "unicode-uthmanic-font-hafs-narration-smart-devices":
+            print(json.dumps({"comparison":"targeted legacy baseline counts only","pages":targeted_legacy_comparison(records,line_map),"word_identity_verified":False}))
 
 if __name__=="__main__":
     main()
