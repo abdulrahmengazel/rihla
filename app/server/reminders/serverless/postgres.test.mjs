@@ -97,3 +97,52 @@ test('provider expiry removes device and remaining schedule',async()=>{
   assert.deepEqual(await store.claim(later.at),[]);
  }finally{await pool?.end();await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await admin.end()}
 });
+
+test('self enrollment requires possession proof, binds subscription, consumes atomically and limits attempts',async()=>{
+ assert.ok(connectionString,'A disposable PostgreSQL database is mandatory');
+ const schema='test_'+randomBytes(8).toString('hex');
+ const admin=new pg.Pool({connectionString,max:1});
+ let pool;
+ try{
+  await admin.query('CREATE SCHEMA '+schema);
+  pool=new pg.Pool({connectionString,max:8,options:'-c search_path='+schema});
+  await pool.query(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));
+  let now=start;
+  const store=createPostgresStore(pool,{allowedOrigins:[provider],clock:()=>now});
+  const publicAppOrigin='https://abdulrahmengazel.github.io';
+  const ec=createECDH('prime256v1');ec.generateKeys();
+  const subscription={endpoint:provider+'/self-device',keys:{p256dh:ec.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
+  const id=randomBytes(32).toString('base64url');
+  let proof;
+  const selfEnrollment={challenge:async body=>{proof=(await store.issueChallenge(body.id,body.subscription,body.consent)).proof}};
+  const handler=createDeviceApi({registry:store,appOrigin:origin,publicAppOrigin,publicKey:'test-key',selfEnrollment});
+  const request=(path,method='GET',body,from=publicAppOrigin)=>handler(new Request('https://api.example.invalid/v1/reminders/'+path,{method,headers:{origin:from,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}));
+  assert.equal((await (await request('config')).json()).selfEnrollment,true);
+  assert.equal((await (await request('config','GET',undefined,origin)).json()).selfEnrollment,undefined);
+  const body={id,subscription,consent:true};
+  assert.equal((await request('enrollment/challenge','POST',body,origin)).status,404);
+  assert.equal((await request('enrollment/challenge','POST',{...body,consent:false})).status,400);
+  const issued=await request('enrollment/challenge','POST',body);
+  assert.equal(issued.status,202);assert.deepEqual(await issued.json(),{accepted:true});
+  assert.ok(proof);
+  assert.equal((await request('enrollment/challenge','POST',{...body,id:randomBytes(32).toString('base64url')})).status,429);
+  assert.equal((await request('enrollment/confirm','POST',{...body,proof:randomBytes(32).toString('base64url')})).status,401);
+  assert.equal((await request('enrollment/confirm','POST',{...body,proof,subscription:{...subscription,endpoint:provider+'/other'}})).status,401);
+  const results=await Promise.all([request('enrollment/confirm','POST',{...body,proof}),request('enrollment/confirm','POST',{...body,proof})]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[201,401]);
+  const device=await results.find(r=>r.status===201).json();assert.ok(device.token);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM rihla_push_devices')).rows[0].n,1);
+  const expiredId=randomBytes(32).toString('base64url'),expiredSub={...subscription,endpoint:provider+'/expired-proof'};
+  const expired=await store.issueChallenge(expiredId,expiredSub,true);
+  now+=120001;
+  await assert.rejects(store.confirmChallenge(expiredId,expired.proof,expiredSub,true),{status:401});
+  // Consumed and expired challenges still count for the persistent hourly quota.
+  const attempts=await Promise.allSettled(Array.from({length:12},(_,i)=>store.issueChallenge(randomBytes(32).toString('base64url'),{...subscription,endpoint:provider+'/quota-'+i},true)));
+  assert.equal(attempts.filter(r=>r.status==='fulfilled').length,10);
+  assert.equal(attempts.filter(r=>r.status==='rejected'&&r.reason.status===429).length,2);
+  now+=3600001;await store.prune(now);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM rihla_push_challenges')).rows[0].n,0);
+  await store.revoke(device.id,device.token);
+  assert.equal(await store.loadSubscription(device.id),null);
+ }finally{await pool?.end();await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE');await admin.end()}
+});
