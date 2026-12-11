@@ -23,3 +23,15 @@ CREATE TABLE IF NOT EXISTS rihla_push_events (
 CREATE INDEX IF NOT EXISTS rihla_push_events_due ON rihla_push_events(at) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS rihla_push_devices_expiry ON rihla_push_devices(expires);
 CREATE INDEX IF NOT EXISTS rihla_push_enrollment_expiry ON rihla_push_enrollment(expires);
+
+-- Additive migration; legacy invitations and device credentials remain valid.
+CREATE TABLE IF NOT EXISTS rihla_push_challenges (
+ id text PRIMARY KEY,
+ endpoint_hash bytea NOT NULL,
+ subscription_hash bytea NOT NULL,
+ proof_hash bytea NOT NULL,
+ created bigint NOT NULL,
+ used boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS rihla_push_challenges_created ON rihla_push_challenges(created);
+CREATE INDEX IF NOT EXISTS rihla_push_challenges_endpoint ON rihla_push_challenges(endpoint_hash,created);
