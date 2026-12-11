@@ -81,6 +81,12 @@ def scan(endpoint):
         if len(raw) > MAX_BYTES:
             raise ValueError("Response size limit")
         body = json.loads(raw)
+        if endpoint == "packages/":
+            shape = {"type": type(body).__name__}
+            if isinstance(body, dict):
+                shape["fields"] = {k: type(v).__name__ for k, v in body.items()}
+                shape["count"] = body.get("count") if type(body.get("count")) is int else None
+            print(json.dumps({"package_shape": shape}))
         items, next_url = rows(body)
         total = body.get('count') if isinstance(body, dict) else None
         if paginated and (type(total) is not int or total < 0):
@@ -134,6 +140,8 @@ def main():
         except (HTTPError, URLError, ValueError, OSError) as exc:
             failures += 1
             result = {"endpoint": endpoint, "status": "failed", "error_type": type(exc).__name__}
+            if type(exc) is ValueError:
+                result["reason"] = str(exc) if str(exc) in {"Unexpected pagination origin", "Unrecognized response envelope", "Pagination limit or cycle", "Response size limit", "Missing or invalid count", "Unexpected catalog row", "Inconsistent pagination count", "Incomplete package catalog"} else "other validation error"
             if isinstance(exc, HTTPError):
                 result["http_status"] = exc.code
             print(json.dumps(result))
