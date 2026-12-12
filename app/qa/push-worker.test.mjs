@@ -15,7 +15,7 @@ function fixture(){
  const self={registration:{scope,showNotification:async(title,options)=>sent.push({title,options})},addEventListener:(type,fn)=>{listeners[type]=fn}};
  runInNewContext(source,{self,caches,URL,Response,Date:{now:()=>now}});
  const push=async p=>{let pending;listeners.push({data:{json:()=>p},waitUntil:value=>{pending=value}});await pending};
- return {sent,push,authorize:()=>cache.put(gateUrl,new Response(JSON.stringify({entries:[{event,message}]}))),revoke:()=>entries.clear(),clock:v=>{now=v}};
+ return {sent,push,cache,authorize:()=>cache.put(gateUrl,new Response(JSON.stringify({entries:[{event,message}]}))),revoke:()=>entries.clear(),clock:v=>{now=v}};
 }
 test('worker uses locally authorized message and suppresses duplicate push',async()=>{
  const f=fixture();await f.authorize();
@@ -41,4 +41,18 @@ test('worker rejects early, excessively late and expired reminders',async()=>{
   f.clock(now);await f.push(payload);
  }
  assert.equal(f.sent.length,0);
+});
+
+test('enrollment proof is stored only for an unexpired local challenge and never displayed',async()=>{
+ const f=fixture(),id='a'.repeat(43),proof='b'.repeat(43),marker=new URL('__rihla_push_enrollment__/'+id,scope).href;
+ const payload={version:1,kind:'enrollment',id,proof,title:'untrusted',body:proof};
+ await f.push(payload);assert.equal(f.sent.length,0);
+ await f.cache.put(marker,new Response(JSON.stringify({expires:event.at+90000})));
+ await f.push({...payload,proof:'invalid'});assert.equal(f.sent.length,0);
+ await f.push(payload);await f.push(payload);
+ assert.equal(f.sent.length,1);assert.equal((await (await f.cache.match(marker)).json()).proof,proof);
+ assert.ok(!JSON.stringify(f.sent).includes(proof));
+ f.revoke();await f.push(payload);assert.equal(f.sent.length,1);
+ await f.cache.put(marker,new Response(JSON.stringify({expires:event.at})));
+ await f.push(payload);assert.equal(f.sent.length,1);
 });
